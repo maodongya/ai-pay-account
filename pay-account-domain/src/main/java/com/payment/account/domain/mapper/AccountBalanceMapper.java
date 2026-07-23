@@ -1,9 +1,28 @@
-package com.payment.account.domain.mapper; // MyBatis Mapper 接口所在包
+package com.payment.account.domain.mapper;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper; // MyBatis-Plus 通用 Mapper 基类
-import com.payment.account.domain.entity.AccountBalanceEntity; // 账户余额实体
-import org.apache.ibatis.annotations.Mapper; // 声明 MyBatis Mapper 接口
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.payment.account.domain.entity.AccountBalanceEntity;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
-@Mapper // 注册为 MyBatis Mapper
-public interface AccountBalanceMapper extends BaseMapper<AccountBalanceEntity> { // 账户余额 Mapper 接口
+public interface AccountBalanceMapper extends BaseMapper<AccountBalanceEntity> {
+    @Update("""
+        UPDATE account_balance
+           SET available_balance = #{availableBalance}, frozen_balance = #{frozenBalance},
+               in_transit_balance = #{inTransitBalance}, last_transaction_date = #{lastTransactionDate},
+               accounting_date = #{accountingDate}, version = version + 1, updated_at = CURRENT_TIMESTAMP
+         WHERE tenant_id = #{tenantId} AND account_no = #{accountNo} AND version = #{expectedVersion}
+           AND #{availableBalance} >= #{minimumAvailableBalance}
+           AND #{frozenBalance} >= 0 AND #{inTransitBalance} >= 0
+        """)
+    int updateBalancesCas(@Param("tenantId") String tenantId, @Param("accountNo") String accountNo,
+                          @Param("expectedVersion") long expectedVersion,
+                          @Param("availableBalance") BigDecimal availableBalance,
+                          @Param("frozenBalance") BigDecimal frozenBalance,
+                          @Param("inTransitBalance") BigDecimal inTransitBalance,
+                          @Param("minimumAvailableBalance") BigDecimal minimumAvailableBalance,
+                          @Param("lastTransactionDate") LocalDate lastTransactionDate,
+                          @Param("accountingDate") LocalDate accountingDate);
 }

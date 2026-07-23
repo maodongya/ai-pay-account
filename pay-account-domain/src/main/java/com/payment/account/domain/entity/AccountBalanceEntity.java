@@ -1,26 +1,34 @@
-package com.payment.account.domain.entity; // 领域实体类所在包
+package com.payment.account.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill; // 字段自动填充策略枚举
-import com.baomidou.mybatisplus.annotation.TableId; // 主键字段注解
-import com.baomidou.mybatisplus.annotation.TableName; // 表名映射注解
-import com.baomidou.mybatisplus.annotation.IdType; // 主键生成策略枚举
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
-import java.math.BigDecimal; // 高精度金额类型
-import java.time.LocalDateTime; // 日期时间类型，用于记录更新时间
+@TableName("account_balance")
+public class AccountBalanceEntity extends BaseEntity {
+    private String accountNo;
+    private BigDecimal availableBalance;
+    private BigDecimal frozenBalance;
+    private BigDecimal inTransitBalance;
+    private BigDecimal previousDayBalance;
+    private LocalDate lastTransactionDate;
+    private LocalDate accountingDate;
+    private Long version;
 
-/**
- * 账户余额实体。
- */
-@TableName("account_balance") // 映射 account_balance 表
-public class AccountBalanceEntity { // 账户余额实体类
-
-    @TableId(type = IdType.INPUT) // 账户号作为主键，由业务侧输入
-    public String accountNo; // 账户号
-    public BigDecimal available; // 可用余额
-    public BigDecimal frozen; // 冻结余额
-    public BigDecimal inTransit; // 在途余额
-    public Integer version; // 乐观锁版本号
-
-    @com.baomidou.mybatisplus.annotation.TableField(fill = FieldFill.INSERT_UPDATE) // 插入与更新时自动填充
-    public LocalDateTime updateTime; // 更新时间
+    public String getAccountNo() { return accountNo; }
+    public void setAccountNo(String accountNo) { this.accountNo = accountNo; }
+    public BigDecimal getAvailableBalance() { return availableBalance; }
+    public void setAvailableBalance(BigDecimal availableBalance) { this.availableBalance = availableBalance; }
+    public BigDecimal getFrozenBalance() { return frozenBalance; }
+    public void setFrozenBalance(BigDecimal frozenBalance) { this.frozenBalance = frozenBalance; }
+    public BigDecimal getInTransitBalance() { return inTransitBalance; }
+    public void setInTransitBalance(BigDecimal inTransitBalance) { this.inTransitBalance = inTransitBalance; }
+    public BigDecimal getPreviousDayBalance() { return previousDayBalance; }
+    public void setPreviousDayBalance(BigDecimal previousDayBalance) { this.previousDayBalance = previousDayBalance; }
+    public LocalDate getLastTransactionDate() { return lastTransactionDate; }
+    public void setLastTransactionDate(LocalDate lastTransactionDate) { this.lastTransactionDate = lastTransactionDate; }
+    public LocalDate getAccountingDate() { return accountingDate; }
+    public void setAccountingDate(LocalDate accountingDate) { this.accountingDate = accountingDate; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 }

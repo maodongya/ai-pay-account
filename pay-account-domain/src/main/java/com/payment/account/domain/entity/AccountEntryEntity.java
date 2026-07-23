@@ -1,31 +1,50 @@
-package com.payment.account.domain.entity; // 领域实体类所在包
+package com.payment.account.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill; // 字段自动填充策略枚举
-import com.baomidou.mybatisplus.annotation.IdType; // 主键生成策略枚举
-import com.baomidou.mybatisplus.annotation.TableId; // 主键字段注解
-import com.baomidou.mybatisplus.annotation.TableName; // 表名映射注解
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
-import java.math.BigDecimal; // 高精度金额类型
-import java.time.LocalDateTime; // 日期时间类型，用于记录创建时间
+@TableName("account_entry")
+public class AccountEntryEntity extends BaseEntity {
+    private String entryId;
+    private String transactionNo;
+    private Integer entrySeq;
+    private String accountNo;
+    private String counterpartyAccountNo;
+    private String direction;
+    private String balanceComponent;
+    private BigDecimal amount;
+    private BigDecimal balanceBefore;
+    private BigDecimal balanceAfter;
+    private LocalDate accountingDate;
+    private LocalDateTime postedAt;
+    private Long ruleVersion;
 
-/**
- * 业务账分录实体。
- */
-@TableName("account_entry") // 映射 account_entry 表
-public class AccountEntryEntity { // 业务账分录实体类
-
-    @TableId(type = IdType.AUTO) // 分录 ID 自增主键
-    public Long entryId; // 分录 ID
-    public String entryNo; // 分录号
-    public String txnNo; // 关联账务事务号
-    public String accountNo; // 关联账户号
-    public Integer direction; // 借贷方向
-    public BigDecimal amount; // 分录金额
-    public BigDecimal beforeAvail; // 变动前可用余额
-    public BigDecimal afterAvail; // 变动后可用余额
-    public BigDecimal beforeFrozen; // 变动前冻结余额
-    public BigDecimal afterFrozen; // 变动后冻结余额
-
-    @com.baomidou.mybatisplus.annotation.TableField(fill = FieldFill.INSERT) // 插入时自动填充
-    public LocalDateTime createTime; // 创建时间
+    public String getEntryId() { return entryId; }
+    public void setEntryId(String entryId) { this.entryId = entryId; }
+    public String getTransactionNo() { return transactionNo; }
+    public void setTransactionNo(String transactionNo) { this.transactionNo = transactionNo; }
+    public Integer getEntrySeq() { return entrySeq; }
+    public void setEntrySeq(Integer entrySeq) { this.entrySeq = entrySeq; }
+    public String getAccountNo() { return accountNo; }
+    public void setAccountNo(String accountNo) { this.accountNo = accountNo; }
+    public String getCounterpartyAccountNo() { return counterpartyAccountNo; }
+    public void setCounterpartyAccountNo(String counterpartyAccountNo) { this.counterpartyAccountNo = counterpartyAccountNo; }
+    public String getDirection() { return direction; }
+    public void setDirection(String direction) { this.direction = direction; }
+    public String getBalanceComponent() { return balanceComponent; }
+    public void setBalanceComponent(String balanceComponent) { this.balanceComponent = balanceComponent; }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public BigDecimal getBalanceBefore() { return balanceBefore; }
+    public void setBalanceBefore(BigDecimal balanceBefore) { this.balanceBefore = balanceBefore; }
+    public BigDecimal getBalanceAfter() { return balanceAfter; }
+    public void setBalanceAfter(BigDecimal balanceAfter) { this.balanceAfter = balanceAfter; }
+    public LocalDate getAccountingDate() { return accountingDate; }
+    public void setAccountingDate(LocalDate accountingDate) { this.accountingDate = accountingDate; }
+    public LocalDateTime getPostedAt() { return postedAt; }
+    public void setPostedAt(LocalDateTime postedAt) { this.postedAt = postedAt; }
+    public Long getRuleVersion() { return ruleVersion; }
+    public void setRuleVersion(Long ruleVersion) { this.ruleVersion = ruleVersion; }
 }

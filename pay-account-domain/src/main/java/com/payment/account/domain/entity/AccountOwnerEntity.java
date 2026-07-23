@@ -1,28 +1,32 @@
-package com.payment.account.domain.entity; // 领域实体类所在包
+package com.payment.account.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill; // 字段自动填充策略枚举
-import com.baomidou.mybatisplus.annotation.TableId; // 主键字段注解
-import com.baomidou.mybatisplus.annotation.TableName; // 表名映射注解
-import com.baomidou.mybatisplus.annotation.IdType; // 主键生成策略枚举
+import com.baomidou.mybatisplus.annotation.TableName;
 
-import java.time.LocalDateTime; // 日期时间类型，用于记录创建与更新时间
+@TableName("account_owner")
+public class AccountOwnerEntity extends BaseEntity {
+    private String ownerId;
+    private String ownerType;
+    private String externalIdType;
+    private String externalId;
+    private String status;
+    private String riskLevel;
+    private String verificationStatus;
+    private Long dataVersion;
 
-/**
- * 账户主体实体。
- */
-@TableName("account_owner") // 映射 account_owner 表
-public class AccountOwnerEntity { // 账户主体实体类
-
-    @TableId(type = IdType.INPUT) // 主体 ID 作为主键，由业务侧输入
-    public Long ownerId; // 账户主体 ID
-    public Integer ownerType; // 账户主体类型
-    public String ownerName; // 主体名称
-    public Integer status; // 主体状态
-    public String extInfo; // 扩展信息 JSON
-
-    @com.baomidou.mybatisplus.annotation.TableField(fill = FieldFill.INSERT) // 插入时自动填充
-    public LocalDateTime createTime; // 创建时间
-
-    @com.baomidou.mybatisplus.annotation.TableField(fill = FieldFill.INSERT_UPDATE) // 插入与更新时自动填充
-    public LocalDateTime updateTime; // 更新时间
+    public String getOwnerId() { return ownerId; }
+    public void setOwnerId(String ownerId) { this.ownerId = ownerId; }
+    public String getOwnerType() { return ownerType; }
+    public void setOwnerType(String ownerType) { this.ownerType = ownerType; }
+    public String getExternalIdType() { return externalIdType; }
+    public void setExternalIdType(String externalIdType) { this.externalIdType = externalIdType; }
+    public String getExternalId() { return externalId; }
+    public void setExternalId(String externalId) { this.externalId = externalId; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public String getRiskLevel() { return riskLevel; }
+    public void setRiskLevel(String riskLevel) { this.riskLevel = riskLevel; }
+    public String getVerificationStatus() { return verificationStatus; }
+    public void setVerificationStatus(String verificationStatus) { this.verificationStatus = verificationStatus; }
+    public Long getDataVersion() { return dataVersion; }
+    public void setDataVersion(Long dataVersion) { this.dataVersion = dataVersion; }
 }

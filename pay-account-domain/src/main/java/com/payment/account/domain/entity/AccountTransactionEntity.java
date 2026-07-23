@@ -1,32 +1,52 @@
-package com.payment.account.domain.entity; // 领域实体类所在包
+package com.payment.account.domain.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill; // 字段自动填充策略枚举
-import com.baomidou.mybatisplus.annotation.TableId; // 主键字段注解
-import com.baomidou.mybatisplus.annotation.TableName; // 表名映射注解
-import com.baomidou.mybatisplus.annotation.IdType; // 主键生成策略枚举
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
-import java.math.BigDecimal; // 高精度金额类型
-import java.time.LocalDateTime; // 日期时间类型，用于记录创建与更新时间
+@TableName("account_transaction")
+public class AccountTransactionEntity extends BaseEntity {
+    private String transactionNo;
+    private String requestId;
+    private String bizNo;
+    private String bizType;
+    private String eventType;
+    private String requestDigest;
+    private String originalTransactionNo;
+    private String ledgerCellId;
+    private LocalDateTime occurredAt;
+    private LocalDateTime receivedAt;
+    private LocalDate accountingDate;
+    private String status;
+    private String failureCode;
+    private String failureSummary;
 
-/**
- * 账务事务实体。
- */
-@TableName("account_transaction") // 映射 account_transaction 表
-public class AccountTransactionEntity { // 账务事务实体类
-
-    @TableId(type = IdType.INPUT) // 事务号作为主键，由业务侧输入
-    public String txnNo; // 账务事务号
-    public String bizNo; // 业务单号
-    public Integer bizType; // 业务类型
-    public Long ownerId; // 账户主体 ID
-    public Integer ownerType; // 账户主体类型
-    public BigDecimal totalAmount; // 事务总金额
-    public Integer status; // 事务状态
-    public String memo; // 备注
-
-    @com.baomidou.mybatisplus.annotation.TableField(fill = FieldFill.INSERT) // 插入时自动填充
-    public LocalDateTime createTime; // 创建时间
-
-    @com.baomidou.mybatisplus.annotation.TableField(fill = FieldFill.INSERT_UPDATE) // 插入与更新时自动填充
-    public LocalDateTime updateTime; // 更新时间
+    public String getTransactionNo() { return transactionNo; }
+    public void setTransactionNo(String transactionNo) { this.transactionNo = transactionNo; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
+    public String getBizNo() { return bizNo; }
+    public void setBizNo(String bizNo) { this.bizNo = bizNo; }
+    public String getBizType() { return bizType; }
+    public void setBizType(String bizType) { this.bizType = bizType; }
+    public String getEventType() { return eventType; }
+    public void setEventType(String eventType) { this.eventType = eventType; }
+    public String getRequestDigest() { return requestDigest; }
+    public void setRequestDigest(String requestDigest) { this.requestDigest = requestDigest; }
+    public String getOriginalTransactionNo() { return originalTransactionNo; }
+    public void setOriginalTransactionNo(String originalTransactionNo) { this.originalTransactionNo = originalTransactionNo; }
+    public String getLedgerCellId() { return ledgerCellId; }
+    public void setLedgerCellId(String ledgerCellId) { this.ledgerCellId = ledgerCellId; }
+    public LocalDateTime getOccurredAt() { return occurredAt; }
+    public void setOccurredAt(LocalDateTime occurredAt) { this.occurredAt = occurredAt; }
+    public LocalDateTime getReceivedAt() { return receivedAt; }
+    public void setReceivedAt(LocalDateTime receivedAt) { this.receivedAt = receivedAt; }
+    public LocalDate getAccountingDate() { return accountingDate; }
+    public void setAccountingDate(LocalDate accountingDate) { this.accountingDate = accountingDate; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public String getFailureCode() { return failureCode; }
+    public void setFailureCode(String failureCode) { this.failureCode = failureCode; }
+    public String getFailureSummary() { return failureSummary; }
+    public void setFailureSummary(String failureSummary) { this.failureSummary = failureSummary; }
 }

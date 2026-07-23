@@ -1,9 +1,7 @@
-package com.payment.account.domain.mapper; // MyBatis Mapper 接口所在包
+package com.payment.account.domain.mapper;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper; // MyBatis-Plus 通用 Mapper 基类
-import com.payment.account.domain.entity.AccountOwnerEntity; // 账户主体实体
-import org.apache.ibatis.annotations.Mapper; // 声明 MyBatis Mapper 接口
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.payment.account.domain.entity.AccountOwnerEntity;
 
-@Mapper // 注册为 MyBatis Mapper
-public interface AccountOwnerMapper extends BaseMapper<AccountOwnerEntity> { // 账户主体 Mapper 接口
+public interface AccountOwnerMapper extends BaseMapper<AccountOwnerEntity> {
 }

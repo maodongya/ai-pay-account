@@ -1,8 +1,14 @@
 package com.payment.gateway.dubbo;
 
-import com.payment.account.api.dto.OpenAccountRequest;
-import com.payment.account.api.service.AccountService;
-import com.payment.account.api.service.AccountTxnService;
+import com.payment.account.api.command.AccountCommands;
+import com.payment.account.api.command.PostingCommands;
+import com.payment.account.api.command.WriteContext;
+import com.payment.account.api.dubbo.AccountDubboService;
+import com.payment.account.api.dubbo.AccountQueryDubboService;
+import com.payment.account.api.dubbo.PostingDubboService;
+import com.payment.account.api.query.AccountQueries;
+import com.payment.account.common.enums.AccountType;
+import com.payment.account.common.enums.BizType;
 import com.payment.account.common.enums.OwnerType;
 import com.payment.gateway.config.GatewayProperties;
 import com.payment.gateway.filter.RequestContextGlobalFilter;
@@ -15,6 +21,7 @@ import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeoutException;
@@ -32,7 +39,15 @@ public class AccountDubboClientAdapter {
             async = true,
             retries = 0,
             check = false)
-    private AccountService accountService;
+    private AccountDubboService accountService;
+
+    @DubboReference(
+            group = "${account.gateway.dubbo.query-group}",
+            version = "${account.gateway.dubbo.version}",
+            async = true,
+            retries = 0,
+            check = false)
+    private AccountQueryDubboService accountQueryService;
 
     @DubboReference(
             group = "${account.gateway.dubbo.write-group}",
@@ -40,7 +55,7 @@ public class AccountDubboClientAdapter {
             async = true,
             retries = 0,
             check = false)
-    private AccountTxnService transactionService;
+    private PostingDubboService postingService;
 
     private final GatewayProperties properties;
 
@@ -49,83 +64,124 @@ public class AccountDubboClientAdapter {
     }
 
     public Mono<Object> openAccount(OpenAccountCommand command) {
-        return invokeWrite(() -> {
-            OpenAccountRequest request = new OpenAccountRequest();
-            request.setOwnerId(command.ownerId());
-            request.setOwnerType(parseOwnerType(command.ownerType()));
-            request.setOwnerName(command.ownerName());
-            request.setCurrency(command.currency());
-            return accountService.openAccount(request);
-        });
+        return invokeWrite(context -> accountService.openAccount(new AccountCommands.OpenAccountCommand(
+                writeContext(context, command.bizNo(), BizType.ACCOUNT_OPEN),
+                parseOwnerType(command.ownerType()),
+                command.ownerId(),
+                parseAccountType(command.accountType()),
+                currency(command.currency()),
+                command.businessDimension(),
+                command.subAccountDimension())));
     }
 
-    public Mono<Object> listAccounts(String ownerType, Long ownerId) {
-        return invokeQuery(() -> accountService.listAccounts(parseOwnerType(ownerType), ownerId));
+    public Mono<Object> listAccounts(
+            String ownerType, String ownerId, String accountType, String currency) {
+        return invokeQuery(context -> accountService.listAccounts(new AccountQueries.AccountsByOwnerQuery(
+                context.tenantId(),
+                parseOwnerType(ownerType),
+                ownerId,
+                accountType == null ? null : parseAccountType(accountType),
+                currency)));
     }
 
     public Mono<Object> balance(String accountNo) {
-        return invokeQuery(() -> accountService.getBalance(accountNo));
+        return invokeQuery(context -> accountQueryService.getBalance(new AccountQueries.BalanceQuery(
+                context.tenantId(),
+                accountNo,
+                null,
+                AccountQueries.Consistency.STRONG)));
     }
 
-    public Mono<Object> entries(String accountNo, int limit) {
-        return invokeQuery(() -> accountService.listEntries(accountNo, limit));
+    public Mono<Object> entries(
+            String accountNo, Instant from, Instant to, String cursor, int limit) {
+        return invokeQuery(context -> accountQueryService.listEntries(new AccountQueries.AccountEntriesQuery(
+                context.tenantId(), accountNo, from, to, cursor, limit)));
     }
 
     public Mono<Object> recharge(MoneyCommand command) {
-        return invokeWrite(() -> transactionService.recharge(command.bizNo(), command.userId(), command.amount()));
+        return invokeWrite(context -> postingService.recharge(new PostingCommands.RechargeCommand(
+                writeContext(context, command.bizNo(), BizType.RECHARGE),
+                command.userId(),
+                amount(command.amount(), command.currency()))));
     }
 
     public Mono<Object> pay(PaymentCommand command) {
-        return invokeWrite(() -> transactionService.pay(
-                command.bizNo(), command.userId(), command.merchantId(), command.amount()));
+        return invokeWrite(context -> postingService.pay(new PostingCommands.PayCommand(
+                writeContext(context, command.bizNo(), BizType.PAY),
+                command.userId(),
+                command.merchantId(),
+                amount(command.amount(), command.currency()))));
     }
 
-    public Mono<Object> refund(PaymentCommand command) {
-        return invokeWrite(() -> transactionService.refund(
-                command.bizNo(), command.userId(), command.merchantId(), command.amount()));
+    public Mono<Object> refund(RefundCommand command) {
+        return invokeWrite(context -> postingService.refund(new PostingCommands.RefundCommand(
+                writeContext(context, command.bizNo(), BizType.REFUND),
+                command.originalPayBizNo(),
+                command.userId(),
+                command.merchantId(),
+                amount(command.amount(), command.currency()))));
     }
 
     public Mono<Object> creditMerchantSettle(SettleCreditCommand command) {
-        return invokeWrite(() -> transactionService.creditMerchantSettle(
-                command.bizNo(), command.merchantId(), command.amount(), command.platformFee()));
+        return invokeWrite(context -> postingService.settleMerchant(new PostingCommands.MerchantSettleCommand(
+                writeContext(context, command.bizNo(), BizType.SETTLE_CREDIT),
+                command.merchantId(),
+                amount(command.amount(), command.currency()),
+                new PostingCommands.NonNegativeAmount(command.platformFee(), currency(command.currency())),
+                command.settlementBatchNo())));
     }
 
     public Mono<Object> freezeForWithdraw(MerchantMoneyCommand command) {
-        return invokeWrite(() -> transactionService.freezeForWithdraw(
-                command.bizNo(), command.merchantId(), command.amount()));
+        return invokeWrite(context -> postingService.freezeMerchantFunds(new PostingCommands.MerchantFreezeCommand(
+                writeContext(context, command.bizNo(), BizType.SETTLE_FREEZE),
+                command.merchantId(),
+                command.freezeBizNo(),
+                amount(command.amount(), command.currency()))));
     }
 
     public Mono<Object> deductFrozen(MerchantMoneyCommand command) {
-        return invokeWrite(() -> transactionService.deductFrozen(
-                command.bizNo(), command.merchantId(), command.amount()));
+        return invokeWrite(context -> postingService.deductMerchantFrozenFunds(
+                new PostingCommands.MerchantDeductCommand(
+                        writeContext(context, command.bizNo(), BizType.SETTLE_DEDUCT),
+                        command.merchantId(),
+                        command.freezeBizNo(),
+                        amount(command.amount(), command.currency()))));
     }
 
     public Mono<Object> unfreeze(MerchantMoneyCommand command) {
-        return invokeWrite(() -> transactionService.unfreeze(
-                command.bizNo(), command.merchantId(), command.amount()));
+        return invokeWrite(context -> postingService.unfreezeMerchantFunds(
+                new PostingCommands.MerchantUnfreezeCommand(
+                        writeContext(context, command.bizNo(), BizType.SETTLE_UNFREEZE),
+                        command.merchantId(),
+                        command.freezeBizNo(),
+                        amount(command.amount(), command.currency()))));
     }
 
     public Mono<Object> debitMerchantSettle(MerchantMoneyCommand command) {
-        return invokeWrite(() -> transactionService.debitMerchantSettle(
-                command.bizNo(), command.merchantId(), command.amount()));
+        return invokeWrite(context -> postingService.debitMerchantSettlement(
+                new PostingCommands.MerchantDebitCommand(
+                        writeContext(context, command.bizNo(), BizType.SETTLE_DEBIT),
+                        command.merchantId(),
+                        amount(command.amount(), command.currency()),
+                        command.reason())));
     }
 
-    private <T> Mono<Object> invokeWrite(Callable<T> invocation) {
+    private <T> Mono<Object> invokeWrite(ContextualCall<T> invocation) {
         return invoke(invocation, true, properties.dubbo().writeTimeoutMillis()).cast(Object.class);
     }
 
-    private <T> Mono<Object> invokeQuery(Callable<T> invocation) {
+    private <T> Mono<Object> invokeQuery(ContextualCall<T> invocation) {
         return invoke(invocation, false, properties.dubbo().queryTimeoutMillis()).cast(Object.class);
     }
 
-    private <T> Mono<T> invoke(Callable<T> invocation, boolean write, int timeoutMillis) {
+    private <T> Mono<T> invoke(ContextualCall<T> invocation, boolean write, int timeoutMillis) {
         return Mono.deferContextual(contextView -> {
             RequestContextGlobalFilter.RequestContext context =
                     contextView.get(RequestContextGlobalFilter.REACTOR_CONTEXT_KEY);
             setAttachments(context);
             CompletableFuture<T> future;
             try {
-                future = RpcContext.getServiceContext().asyncCall(invocation);
+                future = RpcContext.getServiceContext().asyncCall(() -> invocation.call(context));
             } catch (Throwable error) {
                 return Mono.error(mapException(error, write));
             } finally {
@@ -195,20 +251,80 @@ public class AccountDubboClientAdapter {
         }
     }
 
-    public record OpenAccountCommand(Long ownerId, String ownerType, String ownerName, String currency) {
+    private AccountType parseAccountType(String value) {
+        try {
+            return AccountType.valueOf(value.toUpperCase());
+        } catch (RuntimeException error) {
+            throw new IllegalArgumentException("Unsupported accountType: " + value, error);
+        }
     }
 
-    public record MoneyCommand(String bizNo, Long userId, BigDecimal amount) {
+    private WriteContext writeContext(
+            RequestContextGlobalFilter.RequestContext context, String bizNo, BizType bizType) {
+        return new WriteContext(
+                context.tenantId(),
+                context.callerId(),
+                context.requestId(),
+                bizNo,
+                bizType,
+                Instant.ofEpochMilli(context.receivedAtMillis()));
     }
 
-    public record PaymentCommand(String bizNo, Long userId, Long merchantId, BigDecimal amount) {
+    private PostingCommands.Amount amount(BigDecimal value, String currency) {
+        return new PostingCommands.Amount(value, currency(currency));
     }
 
-    public record MerchantMoneyCommand(String bizNo, Long merchantId, BigDecimal amount) {
+    private String currency(String value) {
+        return value == null || value.isBlank() ? "CNY" : value.toUpperCase();
+    }
+
+    @FunctionalInterface
+    private interface ContextualCall<T> {
+        T call(RequestContextGlobalFilter.RequestContext context) throws Exception;
+    }
+
+    public record OpenAccountCommand(
+            String bizNo,
+            String ownerType,
+            String ownerId,
+            String accountType,
+            String currency,
+            String businessDimension,
+            String subAccountDimension) {
+    }
+
+    public record MoneyCommand(String bizNo, String userId, BigDecimal amount, String currency) {
+    }
+
+    public record PaymentCommand(
+            String bizNo, String userId, String merchantId, BigDecimal amount, String currency) {
+    }
+
+    public record RefundCommand(
+            String bizNo,
+            String originalPayBizNo,
+            String userId,
+            String merchantId,
+            BigDecimal amount,
+            String currency) {
+    }
+
+    public record MerchantMoneyCommand(
+            String bizNo,
+            String merchantId,
+            String freezeBizNo,
+            BigDecimal amount,
+            String currency,
+            String reason) {
     }
 
     public record SettleCreditCommand(
-            String bizNo, Long merchantId, BigDecimal amount, BigDecimal platformFee) {
+            String bizNo,
+            String merchantId,
+            BigDecimal amount,
+            BigDecimal platformFee,
+            String currency,
+            String settlementBatchNo) {
     }
 
     public static final class GatewayRpcException extends RuntimeException {

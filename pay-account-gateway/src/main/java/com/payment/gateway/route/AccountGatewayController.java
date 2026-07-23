@@ -5,6 +5,7 @@ import com.payment.gateway.dubbo.AccountDubboClientAdapter.MerchantMoneyCommand;
 import com.payment.gateway.dubbo.AccountDubboClientAdapter.MoneyCommand;
 import com.payment.gateway.dubbo.AccountDubboClientAdapter.OpenAccountCommand;
 import com.payment.gateway.dubbo.AccountDubboClientAdapter.PaymentCommand;
+import com.payment.gateway.dubbo.AccountDubboClientAdapter.RefundCommand;
 import com.payment.gateway.dubbo.AccountDubboClientAdapter.SettleCreditCommand;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -35,14 +37,22 @@ public class AccountGatewayController {
     @PostMapping("/account/open")
     public Mono<Object> openAccount(@Valid @RequestBody OpenAccountBody body) {
         return client.openAccount(new OpenAccountCommand(
-                body.ownerId(), body.ownerType(), body.ownerName(), body.currency()));
+                body.bizNo(),
+                body.ownerType(),
+                body.ownerId(),
+                body.accountType(),
+                body.currency(),
+                body.businessDimension(),
+                body.subAccountDimension()));
     }
 
     @GetMapping("/account/list")
     public Mono<Object> listAccounts(
             @RequestParam @NotBlank String ownerType,
-            @RequestParam @NotNull Long ownerId) {
-        return client.listAccounts(ownerType, ownerId);
+            @RequestParam @NotBlank String ownerId,
+            @RequestParam(required = false) String accountType,
+            @RequestParam(required = false) String currency) {
+        return client.listAccounts(ownerType, ownerId, accountType, currency);
     }
 
     @GetMapping("/account/balance")
@@ -53,29 +63,44 @@ public class AccountGatewayController {
     @GetMapping("/account/entries")
     public Mono<Object> entries(
             @RequestParam @NotBlank String accountNo,
+            @RequestParam Instant from,
+            @RequestParam Instant to,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limit) {
-        return client.entries(accountNo, limit);
+        return client.entries(accountNo, from, to, cursor, limit);
     }
 
     @PostMapping("/wallet/recharge")
     public Mono<Object> recharge(@Valid @RequestBody UserMoneyBody body) {
-        return client.recharge(new MoneyCommand(body.bizNo(), body.userId(), body.amount()));
+        return client.recharge(new MoneyCommand(body.bizNo(), body.userId(), body.amount(), body.currency()));
     }
 
     @PostMapping("/wallet/pay")
     public Mono<Object> pay(@Valid @RequestBody PaymentBody body) {
-        return client.pay(new PaymentCommand(body.bizNo(), body.userId(), body.merchantId(), body.amount()));
+        return client.pay(new PaymentCommand(
+                body.bizNo(), body.userId(), body.merchantId(), body.amount(), body.currency()));
     }
 
     @PostMapping("/wallet/refund")
-    public Mono<Object> refund(@Valid @RequestBody PaymentBody body) {
-        return client.refund(new PaymentCommand(body.bizNo(), body.userId(), body.merchantId(), body.amount()));
+    public Mono<Object> refund(@Valid @RequestBody RefundBody body) {
+        return client.refund(new RefundCommand(
+                body.bizNo(),
+                body.originalPayBizNo(),
+                body.userId(),
+                body.merchantId(),
+                body.amount(),
+                body.currency()));
     }
 
     @PostMapping("/merchant/settle/credit")
     public Mono<Object> settleCredit(@Valid @RequestBody SettleCreditBody body) {
         return client.creditMerchantSettle(new SettleCreditCommand(
-                body.bizNo(), body.merchantId(), body.amount(), body.platformFee()));
+                body.bizNo(),
+                body.merchantId(),
+                body.amount(),
+                body.platformFee(),
+                body.currency(),
+                body.settlementBatchNo()));
     }
 
     @PostMapping("/merchant/settle/freeze")
@@ -99,39 +124,64 @@ public class AccountGatewayController {
     }
 
     private MerchantMoneyCommand toCommand(MerchantMoneyBody body) {
-        return new MerchantMoneyCommand(body.bizNo(), body.merchantId(), body.amount());
+        return new MerchantMoneyCommand(
+                body.bizNo(),
+                body.merchantId(),
+                body.freezeBizNo(),
+                body.amount(),
+                body.currency(),
+                body.reason());
     }
 
     public record OpenAccountBody(
-            @NotNull Long ownerId,
+            @NotBlank String bizNo,
             @NotBlank String ownerType,
-            @NotBlank String ownerName,
-            String currency) {
+            @NotBlank String ownerId,
+            @NotBlank String accountType,
+            String currency,
+            String businessDimension,
+            String subAccountDimension) {
     }
 
     public record UserMoneyBody(
             @NotBlank String bizNo,
-            @NotNull Long userId,
-            @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount) {
+            @NotBlank String userId,
+            @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount,
+            String currency) {
     }
 
     public record PaymentBody(
             @NotBlank String bizNo,
-            @NotNull Long userId,
-            @NotNull Long merchantId,
-            @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount) {
+            @NotBlank String userId,
+            @NotBlank String merchantId,
+            @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount,
+            String currency) {
+    }
+
+    public record RefundBody(
+            @NotBlank String bizNo,
+            @NotBlank String originalPayBizNo,
+            @NotBlank String userId,
+            @NotBlank String merchantId,
+            @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount,
+            String currency) {
     }
 
     public record MerchantMoneyBody(
             @NotBlank String bizNo,
-            @NotNull Long merchantId,
-            @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount) {
+            @NotBlank String merchantId,
+            String freezeBizNo,
+            @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount,
+            String currency,
+            String reason) {
     }
 
     public record SettleCreditBody(
             @NotBlank String bizNo,
-            @NotNull Long merchantId,
+            @NotBlank String merchantId,
             @NotNull @DecimalMin(value = "0.00", inclusive = false) BigDecimal amount,
-            @NotNull @DecimalMin("0.00") BigDecimal platformFee) {
+            @NotNull @DecimalMin("0.00") BigDecimal platformFee,
+            String currency,
+            String settlementBatchNo) {
     }
 }
