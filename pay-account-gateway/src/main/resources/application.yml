@@ -1,0 +1,102 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+  shutdown: graceful
+  max-http-request-header-size: 16KB
+
+spring:
+  application:
+    name: pay-account-gateway
+  main:
+    web-application-type: reactive
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  codec:
+    max-in-memory-size: 1MB
+  cloud:
+    gateway:
+      metrics:
+        enabled: true
+      httpclient:
+        connect-timeout: 1000
+        response-timeout: 3s
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      connect-timeout: 500ms
+      timeout: 500ms
+      lettuce:
+        pool:
+          enabled: false
+
+dubbo:
+  application:
+    name: pay-account-gateway
+    qos-enable: false
+  registry:
+    address: ${DUBBO_REGISTRY_ADDRESS:nacos://127.0.0.1:8848}
+    check: false
+  consumer:
+    check: false
+    retries: 0
+    timeout: 2500
+    protocol: tri
+  protocol:
+    name: tri
+
+account:
+  gateway:
+    environment: ${DEPLOY_ENV:local}
+    api-version: ${ACCOUNT_API_VERSION:1.0}
+    context:
+      default-tenant: ${DEFAULT_TENANT:public}
+      anonymous-caller: ${DEFAULT_CALLER:anonymous}
+      request-timeout-millis: ${GATEWAY_REQUEST_TIMEOUT_MS:3000}
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:true}
+      key-prefix: "${RATE_LIMIT_KEY_PREFIX:account-gateway:bucket:}"
+      redis-rate-per-second: ${RATE_LIMIT_REDIS_RATE:100}
+      redis-burst-capacity: ${RATE_LIMIT_REDIS_BURST:200}
+      local-rate-per-second: ${RATE_LIMIT_LOCAL_RATE:5}
+      local-burst-capacity: ${RATE_LIMIT_LOCAL_BURST:10}
+      redis-timeout: ${RATE_LIMIT_REDIS_TIMEOUT:100ms}
+      local-bucket-idle-ttl: ${RATE_LIMIT_LOCAL_IDLE_TTL:10m}
+    dubbo:
+      write-group: ${DUBBO_WRITE_GROUP:account-write}
+      query-group: ${DUBBO_QUERY_GROUP:account-query}
+      version: ${DUBBO_SERVICE_VERSION:1.0.0}
+      write-timeout-millis: ${DUBBO_WRITE_TIMEOUT_MS:2500}
+      query-timeout-millis: ${DUBBO_QUERY_TIMEOUT_MS:1500}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    redis:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${account.gateway.environment}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        spring.cloud.gateway.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,250ms,500ms,1s,2s,3s
+
+logging:
+  pattern:
+    level: "%5p [traceId=%X{traceId:-},requestId=%X{requestId:-}]"
+  level:
+    root: INFO
+    com.payment.gateway: INFO

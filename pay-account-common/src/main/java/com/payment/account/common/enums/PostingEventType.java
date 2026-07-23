@@ -1,0 +1,14 @@
+package com.payment.account.common.enums;
+
+public enum PostingEventType {
+    ACCOUNT_OPENED,
+    RECHARGE_SUCCEEDED,
+    PAYMENT_SUCCEEDED,
+    REFUND_SUCCEEDED,
+    SETTLEMENT_CREDITED,
+    FUNDS_FROZEN,
+    FUNDS_UNFROZEN,
+    FROZEN_FUNDS_DEDUCTED,
+    SETTLEMENT_DEBITED,
+    REVERSAL
+}

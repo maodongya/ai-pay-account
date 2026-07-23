@@ -1,44 +1,41 @@
-package com.payment.account.common.exception; // 异常类所在包
+package com.payment.account.common.exception;
 
-/**
- * 账户账务系统统一错误码。
- */
 public enum AccountErrorCode {
-    SUCCESS(0, "success"), // 成功
-    ACCOUNT_NOT_FOUND(10001, "account not found"), // 账户不存在
-    INSUFFICIENT_BALANCE(10002, "insufficient balance"), // 余额不足
-    OWNER_FROZEN(10003, "owner frozen"), // 主体已冻结
-    OWNER_CLOSED(10004, "owner closed"), // 主体已关闭
-    DUPLICATE_TXN(11001, "duplicate transaction"), // 重复事务
-    LEDGER_UNBALANCED(11002, "ledger entries unbalanced"), // 总账借贷不平衡
-    CONCURRENT_UPDATE(11003, "concurrent balance update conflict"), // 并发更新冲突
-    INVALID_PARAM(11004, "invalid parameter"), // 参数非法
-    SUBJECT_NOT_FOUND(13001, "subject not found"), // 科目不存在
-    ERP_SYNC_FAILED(13002, "erp sync failed"); // ERP 同步失败
+    INVALID_ARGUMENT("ACC-4000", false, "Invalid request"),
+    INVALID_AMOUNT("ACC-4001", false, "Invalid amount"),
+    INVALID_CURRENCY("ACC-4002", false, "Invalid currency"),
+    IDEMPOTENCY_CONFLICT("ACC-4003", false, "Idempotency key was reused with different content"),
+    ACCOUNT_NOT_FOUND("ACC-4040", false, "Account not found"),
+    TRANSACTION_NOT_FOUND("ACC-4041", false, "Transaction not found"),
+    ACCOUNT_STATUS_NOT_ALLOWED("ACC-4090", false, "Account status does not allow this operation"),
+    INSUFFICIENT_BALANCE("ACC-4091", false, "Insufficient balance"),
+    FREEZE_AMOUNT_EXCEEDED("ACC-4092", false, "Requested amount exceeds remaining frozen amount"),
+    POSTING_RULE_NOT_FOUND("ACC-4220", false, "Posting rule not found"),
+    UNBALANCED_POSTING("ACC-5001", false, "Posting is not balanced"),
+    CONCURRENT_UPDATE("ACC-5030", true, "Concurrent account update"),
+    SERVICE_BUSY("ACC-5031", true, "Account service is temporarily busy"),
+    RESULT_UNKNOWN("ACC-5200", true, "Posting result is unknown"),
+    INTERNAL_ERROR("ACC-5000", false, "Internal account error");
 
-    private final int code; // 错误码数值
-    private final String message; // 错误描述消息
+    private final String code;
+    private final boolean retryable;
+    private final String defaultMessage;
 
-    AccountErrorCode(int code, String message) { // 枚举构造，绑定码值与消息
-        this.code = code; // 设置错误码
-        this.message = message; // 设置错误消息
+    AccountErrorCode(String code, boolean retryable, String defaultMessage) {
+        this.code = code;
+        this.retryable = retryable;
+        this.defaultMessage = defaultMessage;
     }
 
-    /**
-     * 获取错误码数值
-     *
-     * @return 错误码
-     */
-    public int getCode() {
-        return code; // 返回错误码
+    public String getCode() {
+        return code;
     }
 
-    /**
-     * 获取错误描述消息
-     *
-     * @return 错误消息
-     */
-    public String getMessage() {
-        return message; // 返回错误消息
+    public boolean isRetryable() {
+        return retryable;
+    }
+
+    public String getDefaultMessage() {
+        return defaultMessage;
     }
 }

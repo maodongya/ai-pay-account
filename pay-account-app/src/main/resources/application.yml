@@ -1,37 +1,66 @@
-server:
-  port: 8088
-
 spring:
   application:
     name: pay-account
   profiles:
-    active: h2
-
----
-spring:
-  config:
-    activate:
-      on-profile: h2
+    default: local
   datasource:
-    url: jdbc:h2:mem:pay_account;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath:db/schema.sql
-      data-locations: classpath:db/data-h2.sql
+    url: ${ACCOUNT_DB_URL:jdbc:mysql://127.0.0.1:3306/pay_account?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC}
+    username: ${ACCOUNT_DB_USERNAME:pay_account}
+    password: ${ACCOUNT_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${ACCOUNT_DB_POOL_SIZE:30}
+      connection-timeout: 3000
+      validation-timeout: 1000
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+
+server:
+  port: ${SERVER_PORT:8088}
+  shutdown: graceful
+
+dubbo:
+  application:
+    name: pay-account-provider
+    qos-enable: false
+  protocol:
+    name: tri
+    port: ${DUBBO_PORT:50051}
+    serialization: hessian2
+  registry:
+    address: ${DUBBO_REGISTRY_ADDRESS:N/A}
+  provider:
+    timeout: 3000
+    retries: 0
 
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
   global-config:
     db-config:
-      id-type: input
+      id-type: assign_id
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  pattern:
+    level: "%5p [traceId=%X{traceId:-},requestId=%X{requestId:-}]"
