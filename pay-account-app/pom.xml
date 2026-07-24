@@ -27,6 +27,16 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>com.payment.account</groupId>
+            <artifactId>pay-account-ledger</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.payment.account</groupId>
+            <artifactId>pay-account-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
         </dependency>

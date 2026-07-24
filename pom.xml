@@ -28,6 +28,7 @@
         <module>pay-account-access</module>
         <module>pay-account-app</module>
         <module>pay-account-gateway</module>
+        <module>pay-account-benchmark</module>
     </modules>
 
     <properties>

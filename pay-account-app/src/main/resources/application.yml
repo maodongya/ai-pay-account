@@ -30,10 +30,13 @@ dubbo:
   application:
     name: pay-account-provider
     qos-enable: false
+    serialize-check-status: DISABLE
   protocol:
-    name: tri
+    name: dubbo
     port: ${DUBBO_PORT:50051}
-    serialization: hessian2
+    host: ${DUBBO_HOST:127.0.0.1}
+    serialization: fastjson2
+    prefer-serialization: fastjson2
   registry:
     address: ${DUBBO_REGISTRY_ADDRESS:N/A}
   provider:

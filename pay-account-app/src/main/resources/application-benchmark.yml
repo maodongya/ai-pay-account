@@ -1,0 +1,17 @@
+benchmark:
+  provider-url: ${BENCHMARK_PROVIDER_URL:dubbo://127.0.0.1:50051?register.ip=127.0.0.1&bind.ip=127.0.0.1}
+  tenant-id: ${BENCHMARK_TENANT_ID:TENANT_DEMO}
+  user-id: ${BENCHMARK_USER_ID:U10001}
+  merchant-id: ${BENCHMARK_MERCHANT_ID:M20001}
+  user-wallet-account-no: ${BENCHMARK_USER_WALLET:013010000000000001}
+  target-tps: ${BENCHMARK_TARGET_TPS:30}
+  duration-seconds: ${BENCHMARK_DURATION_SECONDS:300}
+
+dubbo:
+  consumer:
+    timeout: 15000
+    serialization: fastjson2
+    prefer-serialization: fastjson2
+    parameters:
+      register.ip: 127.0.0.1
+      bind.ip: 127.0.0.1

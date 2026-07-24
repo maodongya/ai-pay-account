@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/pay_account?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+    username: pay_account
+    password: ${ACCOUNT_DB_PASSWORD:pay_account}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+dubbo:
+  registry:
+    address: N/A
+  protocol:
+    host: 127.0.0.1
+    serialization: fastjson2
+    prefer-serialization: fastjson2

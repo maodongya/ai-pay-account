@@ -15,4 +15,12 @@ public class AccountTransactionRepositoryImpl extends AbstractMybatisRepository<
             .eq(AccountTransactionEntity::getTenantId, tenantId).eq(AccountTransactionEntity::getBizNo, bizNo)
             .eq(AccountTransactionEntity::getBizType, bizType).last("LIMIT 1")));
     }
+
+    @Override
+    public Optional<AccountTransactionEntity> findByTransactionNo(String tenantId, String transactionNo) {
+        return Optional.ofNullable(typedMapper.selectOne(new LambdaQueryWrapper<AccountTransactionEntity>()
+                .eq(AccountTransactionEntity::getTenantId, tenantId)
+                .eq(AccountTransactionEntity::getTransactionNo, transactionNo)
+                .last("LIMIT 1")));
+    }
 }
