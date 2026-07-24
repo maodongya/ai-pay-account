@@ -1,5 +1,10 @@
 package com.payment.account.core.engine; // 过账引擎所在包
 
+import com.payment.account.api.command.PostingCommands.MerchantDebitCommand; // 商户结算扣款命令 DTO
+import com.payment.account.api.command.PostingCommands.MerchantDeductCommand; // 商户冻结扣减命令 DTO
+import com.payment.account.api.command.PostingCommands.MerchantFreezeCommand; // 商户冻结命令 DTO
+import com.payment.account.api.command.PostingCommands.MerchantSettleCommand; // 商户结算命令 DTO
+import com.payment.account.api.command.PostingCommands.MerchantUnfreezeCommand; // 商户解冻命令 DTO
 import com.payment.account.api.command.PostingCommands.PayCommand; // 支付命令 DTO
 import com.payment.account.api.command.PostingCommands.RechargeCommand; // 充值命令 DTO
 import com.payment.account.api.command.WriteContext; // 写操作上下文（租户、幂等键等）
@@ -21,9 +26,11 @@ import com.payment.account.domain.entity.AccountBalanceEntity; // 余额快照�
 import com.payment.account.domain.entity.AccountEntryEntity; // 子账分录实体
 import com.payment.account.domain.entity.AccountEntity; // 账户实体
 import com.payment.account.domain.entity.AccountTransactionEntity; // 交易头实体
+import com.payment.account.domain.entity.FreezeRecordEntity; // 冻结记录实体
 import com.payment.account.domain.repository.AccountBalanceRepository; // 余额仓储
 import com.payment.account.domain.repository.AccountEntryRepository; // 子账分录仓储
 import com.payment.account.domain.repository.AccountTransactionRepository; // 交易仓储
+import com.payment.account.domain.repository.FreezeRecordRepository; // 冻结记录仓储
 import com.payment.account.ledger.model.DebitCreditDirection; // 总账借贷方向
 import com.payment.account.ledger.model.DoubleEntryVoucher; // 复式记账凭证
 import com.payment.account.ledger.model.LedgerLine; // 总账分录行
@@ -56,6 +63,7 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
     private final LedgerPoster ledgerPoster; // 总账过账器
     private final AccountingClock accountingClock; // 会计日时钟
     private final IdGenerator idGenerator; // 全局 ID 生成器
+    private final FreezeRecordRepository freezeRecordRepository; // 冻结记录持久化
 
     public PostingEngine(AccountTransactionRepository transactionRepository, // 构造注入：交易仓储
                          AccountBalanceRepository balanceRepository, // 构造注入：余额仓储
@@ -63,7 +71,8 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
                          AccountResolver accountResolver, // 构造注入：账户解析器
                          LedgerPoster ledgerPoster, // 构造注入：总账过账器
                          AccountingClock accountingClock, // 构造注入：会计时钟
-                         IdGenerator idGenerator) { // 构造注入：ID 生成器
+                         IdGenerator idGenerator, // 构造注入：ID 生成器
+                         FreezeRecordRepository freezeRecordRepository) { // 构造注入：冻结记录仓储
         this.transactionRepository = transactionRepository; // 赋值交易仓储
         this.balanceRepository = balanceRepository; // 赋值余额仓储
         this.entryRepository = entryRepository; // 赋值分录仓储
@@ -71,6 +80,7 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
         this.ledgerPoster = ledgerPoster; // 赋值总账过账器
         this.accountingClock = accountingClock; // 赋值会计时钟
         this.idGenerator = idGenerator; // 赋值 ID 生成器
+        this.freezeRecordRepository = freezeRecordRepository; // 赋值冻结记录仓储
     }
 
     @Transactional(rollbackFor = Exception.class) // 整笔过账在同一数据库事务中，异常则回滚
@@ -115,16 +125,155 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
         });
     }
 
+    @Transactional(rollbackFor = Exception.class) // 商户结算入账在同一事务中完成
+    public PostingResult settleMerchant(MerchantSettleCommand command) { // 商户结算过账入口
+        WriteContext context = command.context(); // 提取写上下文
+        BigDecimal settlementAmount = MoneyUtils.requirePositive( // 校验结算金额为正
+                command.settlementAmount().value(), command.settlementAmount().currency());
+        BigDecimal platformFee = MoneyUtils.requireNonNegative( // 校验平台手续费非负
+                command.platformFee().value(), command.platformFee().currency());
+        String currency = MoneyUtils.normalizeCurrency(command.settlementAmount().currency()); // 规范化币种
+        requireSameCurrency(currency, command.platformFee().currency()); // 结算金额与手续费币种须一致
+        BigDecimal totalReserveOutflow = settlementAmount.add(platformFee); // 平台备付金总流出
+        String digest = digest(context, settlementAmount, platformFee, command.merchantId(), command.settlementBatchNo()); // 请求摘要
+        return executePosting(context, digest, BizType.SETTLE_CREDIT, "SETTLEMENT_CREDITED", () -> { // 执行通用过账流程
+            AccountEntity platformReserve = accountResolver.requireOwnerAccount( // 解析平台备付金账户
+                    context.tenantId(), OwnerType.PLATFORM, "PLATFORM", AccountType.PLATFORM_RESERVE, currency);
+            AccountEntity merchantSettle = accountResolver.requireOwnerAccount( // 解析商户结算户
+                    context.tenantId(), OwnerType.MERCHANT, command.merchantId(), AccountType.MERCHANT_SETTLE, currency);
+            List<PostingLeg> legs = new ArrayList<>(); // 子账分录腿（动态条数）
+            List<LedgerLine> ledgerLines = new ArrayList<>(); // 总账分录行（动态条数）
+            legs.add(new PostingLeg(platformReserve, EntryDirection.DEBIT, totalReserveOutflow, merchantSettle.getAccountNo())); // 平台备付金借方
+            legs.add(new PostingLeg(merchantSettle, EntryDirection.CREDIT, settlementAmount, platformReserve.getAccountNo())); // 商户结算户贷方
+            ledgerLines.add(ledgerLine(1, SubjectCodes.CHANNEL_RESERVE, DebitCreditDirection.DEBIT, totalReserveOutflow, currency)); // 渠道备付金借方
+            ledgerLines.add(ledgerLine(2, SubjectCodes.MERCHANT_PAYABLE, DebitCreditDirection.CREDIT, settlementAmount, currency)); // 商户应付贷方
+            if (platformFee.compareTo(BigDecimal.ZERO) > 0) { // 存在平台手续费
+                AccountEntity platformFeeIncome = accountResolver.requireOwnerAccount( // 解析平台手续费收入户
+                        context.tenantId(), OwnerType.PLATFORM, "PLATFORM", AccountType.PLATFORM_FEE_INCOME, currency);
+                legs.add(new PostingLeg(platformFeeIncome, EntryDirection.CREDIT, platformFee, platformReserve.getAccountNo())); // 平台手续费收入贷方
+                ledgerLines.add(ledgerLine(3, SubjectCodes.PLATFORM_SERVICE_REVENUE, DebitCreditDirection.CREDIT, platformFee, currency)); // 平台服务收入贷方
+            }
+            return new PostingPlan(legs, ledgerLines); // 返回过账计划
+        });
+    }
+
+    @Transactional(rollbackFor = Exception.class) // 商户资金冻结在同一事务中完成
+    public PostingResult freezeMerchantFunds(MerchantFreezeCommand command) { // 商户冻结过账入口
+        WriteContext context = command.context(); // 提取写上下文
+        BigDecimal amount = MoneyUtils.requirePositive(command.amount().value(), command.amount().currency()); // 校验冻结金额为正
+        String currency = MoneyUtils.normalizeCurrency(command.amount().currency()); // 规范化币种
+        String digest = digest(context, amount, currency, command.merchantId(), command.freezeBizNo()); // 请求摘要
+        Optional<PostingResult> idempotent = tryIdempotentReturn(context, digest, BizType.SETTLE_FREEZE); // 幂等命中则直接返回
+        if (idempotent.isPresent()) { // 重复请求
+            return idempotent.get(); // 跳过冻结记录重复写入
+        }
+        PostingResult result = executePosting(context, digest, BizType.SETTLE_FREEZE, "FUNDS_FROZEN", () -> { // 执行通用过账流程
+            AccountEntity merchantSettle = accountResolver.requireOwnerAccount( // 解析商户结算户
+                    context.tenantId(), OwnerType.MERCHANT, command.merchantId(), AccountType.MERCHANT_SETTLE, currency);
+            AccountEntity merchantFrozen = accountResolver.requireOwnerAccount( // 解析商户冻结户
+                    context.tenantId(), OwnerType.MERCHANT, command.merchantId(), AccountType.MERCHANT_FROZEN, currency);
+            List<PostingLeg> legs = List.of( // 子账：结算户减、冻结户增
+                    new PostingLeg(merchantSettle, EntryDirection.DEBIT, amount, merchantFrozen.getAccountNo()), // 商户结算户借方
+                    new PostingLeg(merchantFrozen, EntryDirection.CREDIT, amount, merchantSettle.getAccountNo())); // 商户冻结户贷方
+            List<LedgerLine> ledgerLines = List.of( // 总账：商户应付内部重分类
+                    ledgerLine(1, SubjectCodes.MERCHANT_PAYABLE, DebitCreditDirection.DEBIT, amount, currency), // 商户应付借方
+                    ledgerLine(2, SubjectCodes.MERCHANT_PAYABLE, DebitCreditDirection.CREDIT, amount, currency)); // 商户应付贷方
+            return new PostingPlan(legs, ledgerLines); // 返回过账计划
+        });
+        if (!result.idempotent() && freezeRecordRepository.findByFreezeNo(context.tenantId(), command.freezeBizNo()).isEmpty()) { // 首次成功且尚无冻结记录
+            saveFreezeRecord(context, command.merchantId(), command.freezeBizNo(), amount, currency, result.transactionNo()); // 写入冻结记录
+        }
+        return result; // 返回过账结果
+    }
+
+    @Transactional(rollbackFor = Exception.class) // 商户资金解冻在同一事务中完成
+    public PostingResult unfreezeMerchantFunds(MerchantUnfreezeCommand command) { // 商户解冻过账入口
+        WriteContext context = command.context(); // 提取写上下文
+        BigDecimal amount = MoneyUtils.requirePositive(command.amount().value(), command.amount().currency()); // 校验解冻金额为正
+        String currency = MoneyUtils.normalizeCurrency(command.amount().currency()); // 规范化币种
+        String digest = digest(context, amount, currency, command.merchantId(), command.freezeBizNo()); // 请求摘要
+        Optional<PostingResult> idempotent = tryIdempotentReturn(context, digest, BizType.SETTLE_UNFREEZE); // 幂等命中则直接返回
+        if (idempotent.isPresent()) { // 重复请求
+            return idempotent.get(); // 跳过冻结记录重复更新
+        }
+        FreezeRecordEntity freeze = requireActiveFreeze(context.tenantId(), command.freezeBizNo()); // 加载冻结记录
+        ensureRemainingAmount(freeze, amount); // 校验剩余冻结额充足
+        PostingResult result = executePosting(context, digest, BizType.SETTLE_UNFREEZE, "FUNDS_UNFROZEN", () -> { // 执行通用过账流程
+            AccountEntity merchantSettle = accountResolver.requireOwnerAccount( // 解析商户结算户
+                    context.tenantId(), OwnerType.MERCHANT, command.merchantId(), AccountType.MERCHANT_SETTLE, currency);
+            AccountEntity merchantFrozen = accountResolver.requireOwnerAccount( // 解析商户冻结户
+                    context.tenantId(), OwnerType.MERCHANT, command.merchantId(), AccountType.MERCHANT_FROZEN, currency);
+            List<PostingLeg> legs = List.of( // 子账：冻结户减、结算户增
+                    new PostingLeg(merchantFrozen, EntryDirection.DEBIT, amount, merchantSettle.getAccountNo()), // 商户冻结户借方
+                    new PostingLeg(merchantSettle, EntryDirection.CREDIT, amount, merchantFrozen.getAccountNo())); // 商户结算户贷方
+            List<LedgerLine> ledgerLines = List.of( // 总账：商户应付内部重分类（解冻反向）
+                    ledgerLine(1, SubjectCodes.MERCHANT_PAYABLE, DebitCreditDirection.DEBIT, amount, currency), // 商户应付借方
+                    ledgerLine(2, SubjectCodes.MERCHANT_PAYABLE, DebitCreditDirection.CREDIT, amount, currency)); // 商户应付贷方
+            return new PostingPlan(legs, ledgerLines); // 返回过账计划
+        });
+        if (!result.idempotent()) { // 首次成功才更新冻结记录
+            updateFreezeAfterUnfreeze(freeze, amount); // 更新已解冻/剩余/状态
+        }
+        return result; // 返回过账结果
+    }
+
+    @Transactional(rollbackFor = Exception.class) // 商户冻结扣减在同一事务中完成
+    public PostingResult deductMerchantFrozenFunds(MerchantDeductCommand command) { // 商户冻结扣减过账入口
+        WriteContext context = command.context(); // 提取写上下文
+        BigDecimal amount = MoneyUtils.requirePositive(command.amount().value(), command.amount().currency()); // 校验扣减金额为正
+        String currency = MoneyUtils.normalizeCurrency(command.amount().currency()); // 规范化币种
+        String digest = digest(context, amount, currency, command.merchantId(), command.freezeBizNo()); // 请求摘要
+        Optional<PostingResult> idempotent = tryIdempotentReturn(context, digest, BizType.SETTLE_DEDUCT); // 幂等命中则直接返回
+        if (idempotent.isPresent()) { // 重复请求
+            return idempotent.get(); // 跳过冻结记录重复更新
+        }
+        FreezeRecordEntity freeze = requireActiveFreeze(context.tenantId(), command.freezeBizNo()); // 加载冻结记录
+        ensureRemainingAmount(freeze, amount); // 校验剩余冻结额充足
+        PostingResult result = executePosting(context, digest, BizType.SETTLE_DEDUCT, "FROZEN_FUNDS_DEDUCTED", () -> { // 执行通用过账流程
+            AccountEntity merchantFrozen = accountResolver.requireOwnerAccount( // 解析商户冻结户
+                    context.tenantId(), OwnerType.MERCHANT, command.merchantId(), AccountType.MERCHANT_FROZEN, currency);
+            AccountEntity platformReserve = accountResolver.requireOwnerAccount( // 解析平台备付金账户
+                    context.tenantId(), OwnerType.PLATFORM, "PLATFORM", AccountType.PLATFORM_RESERVE, currency);
+            List<PostingLeg> legs = List.of( // 子账：冻结户减、平台备付金减
+                    new PostingLeg(merchantFrozen, EntryDirection.DEBIT, amount, platformReserve.getAccountNo()), // 商户冻结户借方
+                    new PostingLeg(platformReserve, EntryDirection.CREDIT, amount, merchantFrozen.getAccountNo())); // 平台备付金贷方
+            List<LedgerLine> ledgerLines = List.of( // 总账：商户应付减、渠道备付金减
+                    ledgerLine(1, SubjectCodes.MERCHANT_PAYABLE, DebitCreditDirection.DEBIT, amount, currency), // 商户应付借方
+                    ledgerLine(2, SubjectCodes.CHANNEL_RESERVE, DebitCreditDirection.CREDIT, amount, currency)); // 渠道备付金贷方
+            return new PostingPlan(legs, ledgerLines); // 返回过账计划
+        });
+        if (!result.idempotent()) { // 首次成功才更新冻结记录
+            updateFreezeAfterDeduct(freeze, amount); // 更新已扣减/剩余/状态
+        }
+        return result; // 返回过账结果
+    }
+
+    @Transactional(rollbackFor = Exception.class) // 商户结算户扣款在同一事务中完成
+    public PostingResult debitMerchantSettlement(MerchantDebitCommand command) { // 商户结算扣款过账入口
+        WriteContext context = command.context(); // 提取写上下文
+        BigDecimal amount = MoneyUtils.requirePositive(command.amount().value(), command.amount().currency()); // 校验扣款金额为正
+        String currency = MoneyUtils.normalizeCurrency(command.amount().currency()); // 规范化币种
+        String digest = digest(context, amount, currency, command.merchantId(), command.reason()); // 请求摘要
+        return executePosting(context, digest, BizType.SETTLE_DEBIT, "SETTLEMENT_DEBITED", () -> { // 执行通用过账流程
+            AccountEntity merchantSettle = accountResolver.requireOwnerAccount( // 解析商户结算户
+                    context.tenantId(), OwnerType.MERCHANT, command.merchantId(), AccountType.MERCHANT_SETTLE, currency);
+            AccountEntity platformReserve = accountResolver.requireOwnerAccount( // 解析平台备付金账户
+                    context.tenantId(), OwnerType.PLATFORM, "PLATFORM", AccountType.PLATFORM_RESERVE, currency);
+            List<PostingLeg> legs = List.of( // 子账：结算户减、平台备付金减
+                    new PostingLeg(merchantSettle, EntryDirection.DEBIT, amount, platformReserve.getAccountNo()), // 商户结算户借方
+                    new PostingLeg(platformReserve, EntryDirection.CREDIT, amount, merchantSettle.getAccountNo())); // 平台备付金贷方
+            List<LedgerLine> ledgerLines = List.of( // 总账分录
+                    ledgerLine(1, SubjectCodes.MERCHANT_PAYABLE, DebitCreditDirection.DEBIT, amount, currency), // 商户应付借方
+                    ledgerLine(2, SubjectCodes.CHANNEL_RESERVE, DebitCreditDirection.CREDIT, amount, currency)); // 渠道备付金贷方
+            return new PostingPlan(legs, ledgerLines); // 返回过账计划
+        });
+    }
+
     private PostingResult executePosting(WriteContext context, String digest, BizType bizType, String eventType, // 通用过账编排
                                          PostingPlanSupplier planSupplier) { // 由具体场景提供分录计划
-        Optional<AccountTransactionEntity> existing = transactionRepository.findByBusinessKey( // 按幂等键查历史交易
-                context.tenantId(), context.bizNo(), bizType.name());
-        if (existing.isPresent()) { // 若已存在同幂等键记录
-            AccountTransactionEntity txn = existing.get(); // 取出已有交易
-            if (!Objects.equals(txn.getRequestDigest(), digest)) { // 摘要不一致说明重复键不同请求
-                throw new BizException(AccountErrorCode.IDEMPOTENCY_CONFLICT); // 抛幂等冲突
-            }
-            return toResult(txn, true, voucherNos(txn.getTransactionNo())); // 摘要一致则幂等返回
+        Optional<PostingResult> idempotent = tryIdempotentReturn(context, digest, bizType); // 幂等命中则直接返回
+        if (idempotent.isPresent()) { // 重复请求
+            return idempotent.get(); // 跳过后续过账
         }
 
         LocalDate accountingDate = accountingClock.accountingDate(); // 获取当前会计日
@@ -284,6 +433,79 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
 
     private LocalDateTime currentTime() { // 当前 UTC 本地时间
         return LocalDateTime.ofInstant(accountingClock.now(), ZoneOffset.UTC); // 从会计时钟取 instant 转 LocalDateTime
+    }
+
+    private static void requireSameCurrency(String expectedCurrency, String actualCurrency) { // 校验两笔金额币种一致
+        if (!expectedCurrency.equals(MoneyUtils.normalizeCurrency(actualCurrency))) { // 规范化后比较
+            throw new BizException(AccountErrorCode.INVALID_CURRENCY); // 币种不一致
+        }
+    }
+
+    private Optional<PostingResult> tryIdempotentReturn(WriteContext context, String digest, BizType bizType) { // 幂等查询
+        Optional<AccountTransactionEntity> existing = transactionRepository.findByBusinessKey( // 按幂等键查历史交易
+                context.tenantId(), context.bizNo(), bizType.name());
+        if (existing.isEmpty()) { // 无历史记录
+            return Optional.empty(); // 非幂等命中
+        }
+        AccountTransactionEntity txn = existing.get(); // 取出已有交易
+        if (!Objects.equals(txn.getRequestDigest(), digest)) { // 摘要不一致说明重复键不同请求
+            throw new BizException(AccountErrorCode.IDEMPOTENCY_CONFLICT); // 抛幂等冲突
+        }
+        return Optional.of(toResult(txn, true, voucherNos(txn.getTransactionNo()))); // 摘要一致则幂等返回
+    }
+
+    private FreezeRecordEntity requireActiveFreeze(String tenantId, String freezeBizNo) { // 加载可用冻结记录
+        return freezeRecordRepository.findByFreezeNo(tenantId, freezeBizNo) // 按冻结单号查询
+                .orElseThrow(() -> new BizException(AccountErrorCode.ACCOUNT_NOT_FOUND, "Freeze record not found")); // 不存在则报错
+    }
+
+    private static void ensureRemainingAmount(FreezeRecordEntity freeze, BigDecimal amount) { // 校验剩余冻结额
+        if (freeze.getRemainingAmount().compareTo(amount) < 0) { // 剩余不足
+            throw new BizException(AccountErrorCode.FREEZE_AMOUNT_EXCEEDED); // 超过剩余冻结额
+        }
+    }
+
+    private void saveFreezeRecord(WriteContext context, String merchantId, String freezeBizNo, BigDecimal amount, // 首次冻结成功后写入记录
+                                  String currency, String transactionNo) {
+        AccountEntity merchantFrozen = accountResolver.requireOwnerAccount( // 解析商户冻结户以获取账号
+                context.tenantId(), OwnerType.MERCHANT, merchantId, AccountType.MERCHANT_FROZEN, currency);
+        LocalDateTime now = currentTime(); // 当前时间
+        FreezeRecordEntity record = new FreezeRecordEntity(); // 新建冻结记录
+        record.setTenantId(context.tenantId()); // 租户
+        record.setFreezeNo(freezeBizNo); // 冻结业务单号
+        record.setAccountNo(merchantFrozen.getAccountNo()); // 冻结账户号
+        record.setOriginalAmount(amount); // 原始冻结金额
+        record.setReleasedAmount(BigDecimal.ZERO); // 已解冻金额
+        record.setDeductedAmount(BigDecimal.ZERO); // 已扣减金额
+        record.setRemainingAmount(amount); // 剩余冻结金额
+        record.setStatus("ACTIVE"); // 初始状态
+        record.setTransactionNo(transactionNo); // 关联交易号
+        record.setVersion(0L); // 乐观锁版本
+        record.setCreatedAt(now); // 创建时间
+        record.setUpdatedAt(now); // 更新时间
+        freezeRecordRepository.save(record); // 持久化
+    }
+
+    private void updateFreezeAfterUnfreeze(FreezeRecordEntity freeze, BigDecimal amount) { // 解冻成功后更新冻结记录
+        BigDecimal released = freeze.getReleasedAmount().add(amount); // 累计已解冻
+        BigDecimal remaining = freeze.getRemainingAmount().subtract(amount); // 扣减剩余
+        freeze.setReleasedAmount(released); // 更新已解冻
+        freeze.setRemainingAmount(remaining); // 更新剩余
+        freeze.setStatus(remaining.compareTo(BigDecimal.ZERO) == 0 ? "RELEASED" : "PART_RELEASED"); // 全部解冻或部分解冻
+        freeze.setUpdatedAt(currentTime()); // 更新时间
+        freezeRecordRepository.update(freeze); // 持久化
+    }
+
+    private void updateFreezeAfterDeduct(FreezeRecordEntity freeze, BigDecimal amount) { // 扣减成功后更新冻结记录
+        BigDecimal deducted = freeze.getDeductedAmount().add(amount); // 累计已扣减
+        BigDecimal remaining = freeze.getRemainingAmount().subtract(amount); // 扣减剩余
+        freeze.setDeductedAmount(deducted); // 更新已扣减
+        freeze.setRemainingAmount(remaining); // 更新剩余
+        if (remaining.compareTo(BigDecimal.ZERO) == 0) { // 全部扣减完毕
+            freeze.setStatus("DEDUCTED"); // 标记为已扣减
+        }
+        freeze.setUpdatedAt(currentTime()); // 更新时间
+        freezeRecordRepository.update(freeze); // 持久化
     }
 
     private PostingResult toResult(AccountTransactionEntity txn, boolean idempotent, List<String> voucherNos) { // 实体转 API 结果

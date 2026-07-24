@@ -40,28 +40,28 @@ public class PostingServiceImpl implements PostingService { // 过账服务门�
     }
 
     @Override
-    public PostingResult settleMerchant(MerchantSettleCommand command) { // 商户结算（未实现）
-        throw notImplemented(); // 抛未实现异常
+    public PostingResult settleMerchant(MerchantSettleCommand command) { // 商户结算接口实现
+        return postingEngine.settleMerchant(command); // 委托引擎执行结算过账
     }
 
     @Override
-    public PostingResult freezeMerchantFunds(MerchantFreezeCommand command) { // 商户冻结（未实现）
-        throw notImplemented(); // 抛未实现异常
+    public PostingResult freezeMerchantFunds(MerchantFreezeCommand command) { // 商户冻结接口实现
+        return postingEngine.freezeMerchantFunds(command); // 委托引擎执行冻结过账
     }
 
     @Override
-    public PostingResult unfreezeMerchantFunds(MerchantUnfreezeCommand command) { // 商户解冻（未实现）
-        throw notImplemented(); // 抛未实现异常
+    public PostingResult unfreezeMerchantFunds(MerchantUnfreezeCommand command) { // 商户解冻接口实现
+        return postingEngine.unfreezeMerchantFunds(command); // 委托引擎执行解冻过账
     }
 
     @Override
-    public PostingResult deductMerchantFrozenFunds(MerchantDeductCommand command) { // 扣减冻结（未实现）
-        throw notImplemented(); // 抛未实现异常
+    public PostingResult deductMerchantFrozenFunds(MerchantDeductCommand command) { // 扣减冻结接口实现
+        return postingEngine.deductMerchantFrozenFunds(command); // 委托引擎执行扣减过账
     }
 
     @Override
-    public PostingResult debitMerchantSettlement(MerchantDebitCommand command) { // 商户借记（未实现）
-        throw notImplemented(); // 抛未实现异常
+    public PostingResult debitMerchantSettlement(MerchantDebitCommand command) { // 商户借记接口实现
+        return postingEngine.debitMerchantSettlement(command); // 委托引擎执行扣款过账
     }
 
     @Override
