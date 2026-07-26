@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
         topic = AccountTopics.POSTING_COMMAND,
         consumerGroup = "pay-account-posting-consumer",
         consumeMode = ConsumeMode.CONCURRENTLY,
+        consumeThreadNumber = 8,
         consumeThreadMax = 16)
 public class PostingCommandConsumer implements RocketMQListener<String> {
 
