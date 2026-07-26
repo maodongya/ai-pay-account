@@ -7,10 +7,10 @@ import com.payment.account.api.command.PostingCommands.RechargeCommand;
 import com.payment.account.api.command.PostingCommands.UnifiedPostingCommand;
 import com.payment.account.api.command.WriteContext;
 import com.payment.account.api.result.ApiResults.PostingResult;
-import com.payment.account.api.service.PostingService;
 import com.payment.account.common.enums.TxnStatus;
 import com.payment.account.common.exception.AccountErrorCode;
 import com.payment.account.common.exception.BizException;
+import com.payment.account.core.service.impl.PostingServiceImpl;
 import com.payment.account.domain.entity.InboxMessageEntity;
 import com.payment.account.domain.repository.InboxMessageRepository;
 import com.payment.account.mq.config.AccountMqProperties;
@@ -34,12 +34,12 @@ public class PostingMqServiceImpl implements PostingMqService {
     private static final String STATUS_SUCCESS = "SUCCESS";
     private static final String STATUS_FAILED = "FAILED";
 
-    private final PostingService postingService;
+    private final PostingServiceImpl postingService;
     private final InboxMessageRepository inboxMessageRepository;
     private final PostingResultOutboxWriter postingResultOutboxWriter;
     private final AccountMqProperties properties;
 
-    public PostingMqServiceImpl(PostingService postingService,
+    public PostingMqServiceImpl(PostingServiceImpl postingService,
                                   InboxMessageRepository inboxMessageRepository,
                                   PostingResultOutboxWriter postingResultOutboxWriter,
                                   AccountMqProperties properties) {
