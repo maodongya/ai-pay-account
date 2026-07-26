@@ -35,6 +35,12 @@ dubbo:
   application:
     name: pay-account-gateway
     qos-enable: false
+  metrics:
+    enable: true
+    aggregation:
+      enabled: true
+    histogram:
+      enabled: true
   registry:
     address: ${DUBBO_REGISTRY_ADDRESS:nacos://127.0.0.1:8848}
     check: false
@@ -80,13 +86,25 @@ management:
       probes:
         enabled: true
       show-details: never
+    prometheus:
+      enabled: true
   health:
     redis:
       enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
   metrics:
     tags:
       application: ${spring.application.name}
       environment: ${account.gateway.environment}
+      service: pay-account-gateway
+    enable:
+      jvm: true
+      process: true
+      system: true
+      logback: true
     distribution:
       percentiles-histogram:
         http.server.requests: true

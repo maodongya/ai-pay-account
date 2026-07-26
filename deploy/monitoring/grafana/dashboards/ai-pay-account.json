@@ -1,0 +1,440 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "Overview",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            { "options": { "0": { "color": "red", "index": 0, "text": "DOWN" } }, "type": "value" },
+            { "options": { "1": { "color": "green", "index": 1, "text": "UP" } }, "type": "value" }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "targets": [{ "expr": "up{job=\"pay-account-provider\"}", "legendFormat": "provider", "refId": "A" }],
+      "title": "Provider Up",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            { "options": { "0": { "color": "red", "index": 0, "text": "DOWN" } }, "type": "value" },
+            { "options": { "1": { "color": "green", "index": 1, "text": "UP" } }, "type": "value" }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "id": 2,
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "targets": [{ "expr": "up{job=\"pay-account-gateway\"}", "legendFormat": "gateway", "refId": "A" }],
+      "title": "Gateway Up",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "percentunit",
+          "max": 1,
+          "min": 0
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "id": 3,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "process_cpu_usage{job=\"pay-account-provider\"}", "legendFormat": "provider", "refId": "A" },
+        { "expr": "process_cpu_usage{job=\"pay-account-gateway\"}", "legendFormat": "gateway", "refId": "B" }
+      ],
+      "title": "Process CPU",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" }, "unit": "bytes" }
+      },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "id": 4,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum(jvm_memory_used_bytes{job=\"pay-account-provider\", area=\"heap\"})", "legendFormat": "provider heap used", "refId": "A" },
+        { "expr": "sum(jvm_memory_used_bytes{job=\"pay-account-gateway\", area=\"heap\"})", "legendFormat": "gateway heap used", "refId": "B" }
+      ],
+      "title": "JVM Heap Used",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "id": 5,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum(rate({__name__=~\"dubbo_provider.*qps.*\", job=\"pay-account-provider\"}[1m]))", "legendFormat": "dubbo provider qps", "refId": "A" },
+        { "expr": "sum(rate(http_server_requests_seconds_count{job=\"pay-account-gateway\"}[1m]))", "legendFormat": "gateway http rps", "refId": "B" }
+      ],
+      "title": "Request Rate",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "id": 101,
+      "title": "JVM",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "bytes" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "id": 10,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "jvm_memory_used_bytes{job=\"pay-account-provider\", area=\"heap\"}", "legendFormat": "provider {{id}} used", "refId": "A" },
+        { "expr": "jvm_memory_max_bytes{job=\"pay-account-provider\", area=\"heap\"}", "legendFormat": "provider {{id}} max", "refId": "B" }
+      ],
+      "title": "Provider Heap Memory",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "bytes" } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "id": 11,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "jvm_memory_used_bytes{job=\"pay-account-gateway\", area=\"heap\"}", "legendFormat": "gateway {{id}} used", "refId": "A" },
+        { "expr": "jvm_memory_max_bytes{job=\"pay-account-gateway\", area=\"heap\"}", "legendFormat": "gateway {{id}} max", "refId": "B" }
+      ],
+      "title": "Gateway Heap Memory",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "s" } },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 14 },
+      "id": 12,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "rate(jvm_gc_pause_seconds_sum{job=\"pay-account-provider\"}[1m])", "legendFormat": "provider {{gc}}", "refId": "A" },
+        { "expr": "rate(jvm_gc_pause_seconds_sum{job=\"pay-account-gateway\"}[1m])", "legendFormat": "gateway {{gc}}", "refId": "B" }
+      ],
+      "title": "GC Pause Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" } },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 14 },
+      "id": 13,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "jvm_threads_live_threads{job=\"pay-account-provider\"}", "legendFormat": "provider live", "refId": "A" },
+        { "expr": "jvm_threads_daemon_threads{job=\"pay-account-provider\"}", "legendFormat": "provider daemon", "refId": "B" },
+        { "expr": "jvm_threads_live_threads{job=\"pay-account-gateway\"}", "legendFormat": "gateway live", "refId": "C" }
+      ],
+      "title": "JVM Threads",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "percentunit", "max": 1, "min": 0 } },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 14 },
+      "id": 14,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "system_cpu_usage{job=\"pay-account-provider\"}", "legendFormat": "provider system", "refId": "A" },
+        { "expr": "process_cpu_usage{job=\"pay-account-provider\"}", "legendFormat": "provider process", "refId": "B" },
+        { "expr": "system_cpu_usage{job=\"pay-account-gateway\"}", "legendFormat": "gateway system", "refId": "C" }
+      ],
+      "title": "CPU Usage",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+      "id": 102,
+      "title": "Dubbo Provider (pay-account-app)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 23 },
+      "id": 20,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by (interface, method) (rate({__name__=~\"dubbo_provider.*requests.*total\", job=\"pay-account-provider\"}[1m]))", "legendFormat": "{{interface}}#{{method}}", "refId": "A" }
+      ],
+      "title": "Provider RPC Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "ms" } },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 23 },
+      "id": 21,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "histogram_quantile(0.99, sum by (le, interface, method) (rate({__name__=~\"dubbo_provider.*rt.*bucket\", job=\"pay-account-provider\"}[5m])))", "legendFormat": "p99 {{interface}}#{{method}}", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum by (le, interface, method) (rate({__name__=~\"dubbo_provider.*rt.*bucket\", job=\"pay-account-provider\"}[5m])))", "legendFormat": "p95 {{interface}}#{{method}}", "refId": "B" }
+      ],
+      "title": "Provider RPC Latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 23 },
+      "id": 22,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum(rate({__name__=~\"dubbo_provider.*failed.*total\", job=\"pay-account-provider\"}[1m]))", "legendFormat": "failed total", "refId": "A" },
+        { "expr": "sum(rate({__name__=~\"dubbo_provider.*timeout.*total\", job=\"pay-account-provider\"}[1m]))", "legendFormat": "timeout", "refId": "B" },
+        { "expr": "sum(rate({__name__=~\"dubbo_provider.*business_failed.*total\", job=\"pay-account-provider\"}[1m]))", "legendFormat": "business failed", "refId": "C" }
+      ],
+      "title": "Provider RPC Errors",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 31 },
+      "id": 23,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum({__name__=~\"dubbo_provider.*processing\", job=\"pay-account-provider\"})", "legendFormat": "processing", "refId": "A" },
+        { "expr": "sum({__name__=~\"dubbo_provider.*thread.*pool.*active\", job=\"pay-account-provider\"})", "legendFormat": "thread pool active", "refId": "B" }
+      ],
+      "title": "Provider In-Flight / Thread Pool",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 31 },
+      "id": 24,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by (interface) (rate({__name__=~\"dubbo_provider.*qps.*\", job=\"pay-account-provider\"}[1m]))", "legendFormat": "{{interface}}", "refId": "A" }
+      ],
+      "title": "Provider QPS by Interface",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 39 },
+      "id": 103,
+      "title": "Dubbo Consumer (pay-account-gateway)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 40 },
+      "id": 30,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by (interface, method) (rate({__name__=~\"dubbo_consumer.*requests.*total\", job=\"pay-account-gateway\"}[1m]))", "legendFormat": "{{interface}}#{{method}}", "refId": "A" }
+      ],
+      "title": "Consumer RPC Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "ms" } },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 40 },
+      "id": 31,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "histogram_quantile(0.99, sum by (le, interface, method) (rate({__name__=~\"dubbo_consumer.*rt.*bucket\", job=\"pay-account-gateway\"}[5m])))", "legendFormat": "p99 {{interface}}#{{method}}", "refId": "A" }
+      ],
+      "title": "Consumer RPC Latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 40 },
+      "id": 32,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum(rate({__name__=~\"dubbo_consumer.*failed.*total\", job=\"pay-account-gateway\"}[1m]))", "legendFormat": "failed", "refId": "A" },
+        { "expr": "sum(rate({__name__=~\"dubbo_consumer.*timeout.*total\", job=\"pay-account-gateway\"}[1m]))", "legendFormat": "timeout", "refId": "B" }
+      ],
+      "title": "Consumer RPC Errors",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 48 },
+      "id": 104,
+      "title": "HTTP / Gateway",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 49 },
+      "id": 40,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by (uri, status) (rate(http_server_requests_seconds_count{job=\"pay-account-gateway\"}[1m]))", "legendFormat": "{{uri}} {{status}}", "refId": "A" }
+      ],
+      "title": "Gateway HTTP Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "s" } },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 49 },
+      "id": 41,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "histogram_quantile(0.99, sum by (le, uri) (rate(http_server_requests_seconds_bucket{job=\"pay-account-gateway\"}[5m])))", "legendFormat": "p99 {{uri}}", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket{job=\"pay-account-gateway\"}[5m])))", "legendFormat": "p95 {{uri}}", "refId": "B" }
+      ],
+      "title": "Gateway HTTP Latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 49 },
+      "id": 42,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by (decision) (rate(account_gateway_rate_limit_requests_total{job=\"pay-account-gateway\"}[1m]))", "legendFormat": "{{decision}}", "refId": "A" },
+        { "expr": "sum(rate(account_gateway_rate_limit_redis_errors_total{job=\"pay-account-gateway\"}[1m]))", "legendFormat": "redis errors", "refId": "B" }
+      ],
+      "title": "Gateway Rate Limit",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 57 },
+      "id": 105,
+      "title": "Business Posting (pay-account-app)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 58 },
+      "id": 50,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by (businessType, result) (rate(account_posting_total{job=\"pay-account-provider\"}[1m]))", "legendFormat": "{{businessType}} {{result}}", "refId": "A" }
+      ],
+      "title": "Posting Throughput",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "s" } },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 58 },
+      "id": 51,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "histogram_quantile(0.99, sum by (le, businessType) (rate(account_posting_duration_seconds_bucket{job=\"pay-account-provider\"}[5m])))", "legendFormat": "p99 {{businessType}}", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum by (le, businessType) (rate(account_posting_duration_seconds_bucket{job=\"pay-account-provider\"}[5m])))", "legendFormat": "p95 {{businessType}}", "refId": "B" }
+      ],
+      "title": "Posting Duration",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "reqps" } },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 58 },
+      "id": 52,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "sum by (businessType) (rate(account_posting_idempotent_total{job=\"pay-account-provider\"}[1m]))", "legendFormat": "idempotent {{businessType}}", "refId": "A" },
+        { "expr": "sum(rate(account_balance_concurrent_conflict_total{job=\"pay-account-provider\"}[1m]))", "legendFormat": "cas conflict", "refId": "B" }
+      ],
+      "title": "Idempotent Hits & CAS Conflicts",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 66 },
+      "id": 106,
+      "title": "Database (HikariCP)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "short" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 67 },
+      "id": 60,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "hikaricp_connections_active{job=\"pay-account-provider\"}", "legendFormat": "active", "refId": "A" },
+        { "expr": "hikaricp_connections_idle{job=\"pay-account-provider\"}", "legendFormat": "idle", "refId": "B" },
+        { "expr": "hikaricp_connections_pending{job=\"pay-account-provider\"}", "legendFormat": "pending", "refId": "C" },
+        { "expr": "hikaricp_connections_max{job=\"pay-account-provider\"}", "legendFormat": "max", "refId": "D" }
+      ],
+      "title": "HikariCP Connections",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "unit": "s" } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 67 },
+      "id": 61,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "targets": [
+        { "expr": "rate(hikaricp_connections_acquire_seconds_sum{job=\"pay-account-provider\"}[1m]) / rate(hikaricp_connections_acquire_seconds_count{job=\"pay-account-provider\"}[1m])", "legendFormat": "avg acquire", "refId": "A" },
+        { "expr": "rate(hikaricp_connections_usage_seconds_sum{job=\"pay-account-provider\"}[1m]) / rate(hikaricp_connections_usage_seconds_count{job=\"pay-account-provider\"}[1m])", "legendFormat": "avg usage", "refId": "B" }
+      ],
+      "title": "HikariCP Acquire / Usage Time",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["ai-pay-account", "dubbo", "jvm", "prometheus"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "ai-pay-account Monitoring",
+  "uid": "ai-pay-account-main",
+  "version": 1,
+  "weekStart": ""
+}

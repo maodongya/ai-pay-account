@@ -1,5 +1,7 @@
--- Merchant settlement accounts aligned with ai-pay-settle seed merchantIds (100001/100002)
--- owner_id = String.valueOf(merchantId)
+-- Widen account_type for PLATFORM_FEE_INCOME (19 chars) and seed settle accounts.
+-- owner_id = String.valueOf(merchantId) to match ai-pay-settle
+
+ALTER TABLE account MODIFY account_type VARCHAR(32) NOT NULL;
 
 INSERT INTO account_owner (tenant_id, owner_id, owner_type, status, data_version, created_at, updated_at)
 VALUES

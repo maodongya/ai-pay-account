@@ -8,6 +8,8 @@ import java.math.BigDecimal; // 金额类型
 import java.time.LocalDate; // 日期类型
 
 public interface AccountBalanceMapper extends BaseMapper<AccountBalanceEntity> { // 余额表 Mapper 接口
+
+    // CAS 乐观锁更新：版本匹配才更新，并约束可用/冻结/在途余额非负
     @Update("""
         UPDATE account_balance
            SET available_balance = #{availableBalance}, frozen_balance = #{frozenBalance},
@@ -16,7 +18,7 @@ public interface AccountBalanceMapper extends BaseMapper<AccountBalanceEntity> {
          WHERE tenant_id = #{tenantId} AND account_no = #{accountNo} AND version = #{expectedVersion}
            AND #{availableBalance} >= #{minimumAvailableBalance}
            AND #{frozenBalance} >= 0 AND #{inTransitBalance} >= 0
-        """) // CAS 更新 SQL：版本匹配才更新，并约束余额非负
+        """)
     int updateBalancesCas(@Param("tenantId") String tenantId, @Param("accountNo") String accountNo, // 租户与账户号
                           @Param("expectedVersion") long expectedVersion, // 期望版本号（乐观锁）
                           @Param("availableBalance") BigDecimal availableBalance, // 新可用余额

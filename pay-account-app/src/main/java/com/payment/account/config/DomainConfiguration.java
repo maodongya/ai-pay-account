@@ -1,72 +1,72 @@
-package com.payment.account.config;
+package com.payment.account.config; // 配置类包
 
-import com.payment.account.domain.mapper.AccountBalanceMapper;
-import com.payment.account.domain.mapper.AccountEntryMapper;
-import com.payment.account.domain.mapper.AccountMapper;
-import com.payment.account.domain.mapper.AccountOwnerMapper;
-import com.payment.account.domain.mapper.AccountTransactionMapper;
-import com.payment.account.domain.mapper.FreezeRecordMapper;
-import com.payment.account.domain.mapper.LedgerEntryMapper;
-import com.payment.account.domain.mapper.OutboxEventMapper;
-import com.payment.account.domain.repository.AccountBalanceRepository;
-import com.payment.account.domain.repository.AccountEntryRepository;
-import com.payment.account.domain.repository.AccountOwnerRepository;
-import com.payment.account.domain.repository.AccountRepository;
-import com.payment.account.domain.repository.AccountTransactionRepository;
-import com.payment.account.domain.repository.FreezeRecordRepository;
-import com.payment.account.domain.repository.LedgerEntryRepository;
-import com.payment.account.domain.repository.OutboxEventRepository;
-import com.payment.account.domain.repository.impl.AccountBalanceRepositoryImpl;
-import com.payment.account.domain.repository.impl.AccountEntryRepositoryImpl;
-import com.payment.account.domain.repository.impl.AccountOwnerRepositoryImpl;
-import com.payment.account.domain.repository.impl.AccountRepositoryImpl;
-import com.payment.account.domain.repository.impl.AccountTransactionRepositoryImpl;
-import com.payment.account.domain.repository.impl.FreezeRecordRepositoryImpl;
-import com.payment.account.domain.repository.impl.LedgerEntryRepositoryImpl;
-import com.payment.account.domain.repository.impl.OutboxEventRepositoryImpl;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import com.payment.account.domain.mapper.AccountBalanceMapper; // 账户余额 Mapper
+import com.payment.account.domain.mapper.AccountEntryMapper; // 账户分录 Mapper
+import com.payment.account.domain.mapper.AccountMapper; // 账户 Mapper
+import com.payment.account.domain.mapper.AccountOwnerMapper; // 账户主体 Mapper
+import com.payment.account.domain.mapper.AccountTransactionMapper; // 账户交易 Mapper
+import com.payment.account.domain.mapper.FreezeRecordMapper; // 冻结记录 Mapper
+import com.payment.account.domain.mapper.LedgerEntryMapper; // 总账分录 Mapper
+import com.payment.account.domain.mapper.OutboxEventMapper; // 发件箱事件 Mapper
+import com.payment.account.domain.repository.AccountBalanceRepository; // 余额仓储接口
+import com.payment.account.domain.repository.AccountEntryRepository; // 账户分录仓储接口
+import com.payment.account.domain.repository.AccountOwnerRepository; // 主体仓储接口
+import com.payment.account.domain.repository.AccountRepository; // 账户仓储接口
+import com.payment.account.domain.repository.AccountTransactionRepository; // 交易仓储接口
+import com.payment.account.domain.repository.FreezeRecordRepository; // 冻结仓储接口
+import com.payment.account.domain.repository.LedgerEntryRepository; // 总账分录仓储接口
+import com.payment.account.domain.repository.OutboxEventRepository; // 发件箱仓储接口
+import com.payment.account.domain.repository.impl.AccountBalanceRepositoryImpl; // 余额仓储实现
+import com.payment.account.domain.repository.impl.AccountEntryRepositoryImpl; // 账户分录仓储实现
+import com.payment.account.domain.repository.impl.AccountOwnerRepositoryImpl; // 主体仓储实现
+import com.payment.account.domain.repository.impl.AccountRepositoryImpl; // 账户仓储实现
+import com.payment.account.domain.repository.impl.AccountTransactionRepositoryImpl; // 交易仓储实现
+import com.payment.account.domain.repository.impl.FreezeRecordRepositoryImpl; // 冻结仓储实现
+import com.payment.account.domain.repository.impl.LedgerEntryRepositoryImpl; // 总账分录仓储实现
+import com.payment.account.domain.repository.impl.OutboxEventRepositoryImpl; // 发件箱仓储实现
+import org.springframework.context.annotation.Bean; // 声明 Spring Bean
+import org.springframework.context.annotation.Configuration; // 标记配置类
 
-@Configuration
-public class DomainConfiguration {
+@Configuration // 领域层仓储 Bean 配置
+public class DomainConfiguration { // 将 Mapper 装配为 Repository 实现
 
-    @Bean
-    AccountOwnerRepository accountOwnerRepository(AccountOwnerMapper mapper) {
-        return new AccountOwnerRepositoryImpl(mapper);
+    @Bean // 注册主体仓储 Bean
+    AccountOwnerRepository accountOwnerRepository(AccountOwnerMapper mapper) { // 注入 Mapper 构造实现
+        return new AccountOwnerRepositoryImpl(mapper); // 返回仓储实例
     }
 
-    @Bean
-    AccountRepository accountRepository(AccountMapper mapper) {
-        return new AccountRepositoryImpl(mapper);
+    @Bean // 注册账户仓储 Bean
+    AccountRepository accountRepository(AccountMapper mapper) { // 注入账户 Mapper
+        return new AccountRepositoryImpl(mapper); // 返回账户仓储
     }
 
-    @Bean
-    AccountBalanceRepository accountBalanceRepository(AccountBalanceMapper mapper) {
-        return new AccountBalanceRepositoryImpl(mapper);
+    @Bean // 注册余额仓储 Bean
+    AccountBalanceRepository accountBalanceRepository(AccountBalanceMapper mapper) { // 注入余额 Mapper
+        return new AccountBalanceRepositoryImpl(mapper); // 返回余额仓储
     }
 
-    @Bean
-    AccountTransactionRepository accountTransactionRepository(AccountTransactionMapper mapper) {
-        return new AccountTransactionRepositoryImpl(mapper);
+    @Bean // 注册交易仓储 Bean
+    AccountTransactionRepository accountTransactionRepository(AccountTransactionMapper mapper) { // 注入交易 Mapper
+        return new AccountTransactionRepositoryImpl(mapper); // 返回交易仓储
     }
 
-    @Bean
-    AccountEntryRepository accountEntryRepository(AccountEntryMapper mapper) {
-        return new AccountEntryRepositoryImpl(mapper);
+    @Bean // 注册账户分录仓储 Bean
+    AccountEntryRepository accountEntryRepository(AccountEntryMapper mapper) { // 注入分录 Mapper
+        return new AccountEntryRepositoryImpl(mapper); // 返回分录仓储
     }
 
-    @Bean
-    LedgerEntryRepository ledgerEntryRepository(LedgerEntryMapper mapper) {
-        return new LedgerEntryRepositoryImpl(mapper);
+    @Bean // 注册总账分录仓储 Bean
+    LedgerEntryRepository ledgerEntryRepository(LedgerEntryMapper mapper) { // 注入总账 Mapper
+        return new LedgerEntryRepositoryImpl(mapper); // 返回总账仓储
     }
 
-    @Bean
-    FreezeRecordRepository freezeRecordRepository(FreezeRecordMapper mapper) {
-        return new FreezeRecordRepositoryImpl(mapper);
+    @Bean // 注册冻结记录仓储 Bean
+    FreezeRecordRepository freezeRecordRepository(FreezeRecordMapper mapper) { // 注入冻结 Mapper
+        return new FreezeRecordRepositoryImpl(mapper); // 返回冻结仓储
     }
 
-    @Bean
-    OutboxEventRepository outboxEventRepository(OutboxEventMapper mapper) {
-        return new OutboxEventRepositoryImpl(mapper);
+    @Bean // 注册发件箱仓储 Bean
+    OutboxEventRepository outboxEventRepository(OutboxEventMapper mapper) { // 注入发件箱 Mapper
+        return new OutboxEventRepositoryImpl(mapper); // 返回发件箱仓储
     }
 }

@@ -31,6 +31,12 @@ dubbo:
     name: pay-account-provider
     qos-enable: false
     serialize-check-status: DISABLE
+  metrics:
+    enable: true
+    aggregation:
+      enabled: true
+    histogram:
+      enabled: true
   protocol:
     name: dubbo
     port: ${DUBBO_PORT:50051}
@@ -60,9 +66,31 @@ management:
       probes:
         enabled: true
       show-details: when_authorized
+    prometheus:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
   metrics:
     tags:
       application: ${spring.application.name}
+      service: pay-account-provider
+    enable:
+      jvm: true
+      process: true
+      system: true
+      tomcat: true
+      jdbc: true
+      hikaricp: true
+      logback: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        account.posting.duration: true
+      slo:
+        http.server.requests: 50ms,100ms,250ms,500ms,1s,2s,3s
+        account.posting.duration: 50ms,100ms,250ms,500ms,1s,2s,3s
 
 logging:
   pattern:

@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: pay-account-provider
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+    static_configs:
+      - targets: ['host.docker.internal:8088']
+        labels:
+          application: pay-account
+          service: provider
+          role: dubbo-provider
+
+  - job_name: pay-account-gateway
+    metrics_path: /actuator/prometheus
+    scrape_interval: 10s
+    static_configs:
+      - targets: ['host.docker.internal:8080']
+        labels:
+          application: pay-account-gateway
+          service: gateway
+          role: dubbo-consumer

@@ -20,6 +20,7 @@ import com.payment.account.common.exception.AccountErrorCode; // 账务错误码
 import com.payment.account.common.exception.BizException; // 业务异常
 import com.payment.account.common.id.IdGenerator; // 分布式 ID 生成器
 import com.payment.account.common.money.MoneyUtils; // 金额校验与规范化工具
+import com.payment.account.core.monitoring.PostingMetrics; // 过账 Micrometer 指标
 import com.payment.account.core.support.AccountResolver; // 账户解析器
 import com.payment.account.core.time.AccountingClock; // 会计时钟（会计日）
 import com.payment.account.domain.entity.AccountBalanceEntity; // 余额快照实体
@@ -64,6 +65,7 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
     private final AccountingClock accountingClock; // 会计日时钟
     private final IdGenerator idGenerator; // 全局 ID 生成器
     private final FreezeRecordRepository freezeRecordRepository; // 冻结记录持久化
+    private final PostingMetrics postingMetrics; // 过账业务指标
 
     public PostingEngine(AccountTransactionRepository transactionRepository, // 构造注入：交易仓储
                          AccountBalanceRepository balanceRepository, // 构造注入：余额仓储
@@ -72,7 +74,8 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
                          LedgerPoster ledgerPoster, // 构造注入：总账过账器
                          AccountingClock accountingClock, // 构造注入：会计时钟
                          IdGenerator idGenerator, // 构造注入：ID 生成器
-                         FreezeRecordRepository freezeRecordRepository) { // 构造注入：冻结记录仓储
+                         FreezeRecordRepository freezeRecordRepository, // 构造注入：冻结记录仓储
+                         PostingMetrics postingMetrics) { // 构造注入：过账指标
         this.transactionRepository = transactionRepository; // 赋值交易仓储
         this.balanceRepository = balanceRepository; // 赋值余额仓储
         this.entryRepository = entryRepository; // 赋值分录仓储
@@ -81,6 +84,7 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
         this.accountingClock = accountingClock; // 赋值会计时钟
         this.idGenerator = idGenerator; // 赋值 ID 生成器
         this.freezeRecordRepository = freezeRecordRepository; // 赋值冻结记录仓储
+        this.postingMetrics = postingMetrics; // 赋值过账指标
     }
 
     @Transactional(rollbackFor = Exception.class) // 整笔过账在同一数据库事务中，异常则回滚
@@ -273,9 +277,15 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
                                          PostingPlanSupplier planSupplier) { // 由具体场景提供分录计划
         Optional<PostingResult> idempotent = tryIdempotentReturn(context, digest, bizType); // 幂等命中则直接返回
         if (idempotent.isPresent()) { // 重复请求
+            postingMetrics.idempotentHit(bizType.name()); // 记录幂等命中
             return idempotent.get(); // 跳过后续过账
         }
 
+        return postingMetrics.record(bizType.name(), () -> executePostingBody(context, digest, bizType, eventType, planSupplier)); // 记录耗时与成败
+    }
+
+    private PostingResult executePostingBody(WriteContext context, String digest, BizType bizType, String eventType, // 过账主体（不含幂等短路）
+                                             PostingPlanSupplier planSupplier) { // 由具体场景提供分录计划
         LocalDate accountingDate = accountingClock.accountingDate(); // 获取当前会计日
         LocalDateTime now = currentTime(); // 获取当前 UTC 时间
         String transactionNo = "TX" + idGenerator.nextStringId(); // 生成全局唯一交易号
@@ -374,6 +384,7 @@ public class PostingEngine { // 子账 + 总账过账核心引擎
                 return; // 本腿完成
             }
         }
+        postingMetrics.concurrentConflict(LEDGER_CELL); // 记录 CAS 并发冲突
         throw new BizException(AccountErrorCode.CONCURRENT_UPDATE); // 重试耗尽仍 CAS 失败
     }
 

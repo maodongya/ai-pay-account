@@ -14,7 +14,7 @@
         <java.version>17</java.version>
         <spring-boot.version>3.2.12</spring-boot.version>
         <spring-cloud.version>2023.0.5</spring-cloud.version>
-        <dubbo.version>3.2.15</dubbo.version>
+        <dubbo.version>3.3.0</dubbo.version>
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
@@ -67,6 +67,11 @@
         <dependency>
             <groupId>org.apache.dubbo</groupId>
             <artifactId>dubbo-registry-nacos</artifactId>
+            <version>${dubbo.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.dubbo</groupId>
+            <artifactId>dubbo-observability-spring-boot-starter</artifactId>
             <version>${dubbo.version}</version>
         </dependency>
         <dependency>
