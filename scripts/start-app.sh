@@ -94,5 +94,10 @@ export DUBBO_HOST="${DUBBO_HOST:-127.0.0.1}"
 export SERVER_PORT
 export DUBBO_PORT
 
-echo "Starting pay-account-app (profile=mysql, port=${SERVER_PORT})..."
-exec mvn -pl pay-account-app -am spring-boot:run -Dspring-boot.run.profiles=mysql
+SPRING_PROFILES="${SPRING_PROFILES:-mysql}"
+if [[ "${PAY_ACCOUNT_MQ_ENABLED:-false}" == "true" ]]; then
+  SPRING_PROFILES="${SPRING_PROFILES},mq"
+fi
+
+echo "Starting pay-account-app (profile=${SPRING_PROFILES}, port=${SERVER_PORT})..."
+exec mvn -pl pay-account-app -am spring-boot:run -Dspring-boot.run.profiles="${SPRING_PROFILES}"

@@ -1,8 +1,16 @@
-package com.payment.account.domain.repository; // 仓储接口包
+package com.payment.account.domain.repository;
 
-import com.payment.account.domain.entity.OutboxEventEntity; // 发件箱事件实体
-import java.util.Optional; // 可选值类型
+import com.payment.account.domain.entity.OutboxEventEntity;
+import java.util.List;
+import java.util.Optional;
 
-public interface OutboxEventRepository extends CrudRepository<OutboxEventEntity> { // 发件箱事件仓储接口
-    Optional<OutboxEventEntity> findByEventId(String eventId); // 按事件 ID 查询
-} // 方法体/类结束
+public interface OutboxEventRepository extends CrudRepository<OutboxEventEntity> {
+
+    Optional<OutboxEventEntity> findByEventId(String eventId);
+
+    List<OutboxEventEntity> findPending(String tenantId, String topic, int limit);
+
+    boolean markSent(String tenantId, String eventId);
+
+    boolean markFailed(String tenantId, String eventId, String error);
+}

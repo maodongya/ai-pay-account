@@ -7,6 +7,7 @@ import com.payment.account.domain.mapper.AccountOwnerMapper; // 账户主体 Map
 import com.payment.account.domain.mapper.AccountTransactionMapper; // 账户交易 Mapper
 import com.payment.account.domain.mapper.FreezeRecordMapper; // 冻结记录 Mapper
 import com.payment.account.domain.mapper.LedgerEntryMapper; // 总账分录 Mapper
+import com.payment.account.domain.mapper.InboxMessageMapper;
 import com.payment.account.domain.mapper.OutboxEventMapper; // 发件箱事件 Mapper
 import com.payment.account.domain.repository.AccountBalanceRepository; // 余额仓储接口
 import com.payment.account.domain.repository.AccountEntryRepository; // 账户分录仓储接口
@@ -15,6 +16,7 @@ import com.payment.account.domain.repository.AccountRepository; // 账户仓储�
 import com.payment.account.domain.repository.AccountTransactionRepository; // 交易仓储接口
 import com.payment.account.domain.repository.FreezeRecordRepository; // 冻结仓储接口
 import com.payment.account.domain.repository.LedgerEntryRepository; // 总账分录仓储接口
+import com.payment.account.domain.repository.InboxMessageRepository;
 import com.payment.account.domain.repository.OutboxEventRepository; // 发件箱仓储接口
 import com.payment.account.domain.repository.impl.AccountBalanceRepositoryImpl; // 余额仓储实现
 import com.payment.account.domain.repository.impl.AccountEntryRepositoryImpl; // 账户分录仓储实现
@@ -23,6 +25,7 @@ import com.payment.account.domain.repository.impl.AccountRepositoryImpl; // 账�
 import com.payment.account.domain.repository.impl.AccountTransactionRepositoryImpl; // 交易仓储实现
 import com.payment.account.domain.repository.impl.FreezeRecordRepositoryImpl; // 冻结仓储实现
 import com.payment.account.domain.repository.impl.LedgerEntryRepositoryImpl; // 总账分录仓储实现
+import com.payment.account.domain.repository.impl.InboxMessageRepositoryImpl;
 import com.payment.account.domain.repository.impl.OutboxEventRepositoryImpl; // 发件箱仓储实现
 import org.springframework.context.annotation.Bean; // 声明 Spring Bean
 import org.springframework.context.annotation.Configuration; // 标记配置类
@@ -68,5 +71,10 @@ public class DomainConfiguration { // 将 Mapper 装配为 Repository 实现
     @Bean // 注册发件箱仓储 Bean
     OutboxEventRepository outboxEventRepository(OutboxEventMapper mapper) { // 注入发件箱 Mapper
         return new OutboxEventRepositoryImpl(mapper); // 返回发件箱仓储
+    }
+
+    @Bean
+    InboxMessageRepository inboxMessageRepository(InboxMessageMapper mapper) {
+        return new InboxMessageRepositoryImpl(mapper);
     }
 }

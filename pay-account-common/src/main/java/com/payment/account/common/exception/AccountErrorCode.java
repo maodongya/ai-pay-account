@@ -11,6 +11,9 @@ public enum AccountErrorCode { // 账务系统标准错误码
     INSUFFICIENT_BALANCE("ACC-4091", false, "Insufficient balance"), // 余额不足
     FREEZE_AMOUNT_EXCEEDED("ACC-4092", false, "Requested amount exceeds remaining frozen amount"), // 请求金额超过剩余冻结额
     POSTING_RULE_NOT_FOUND("ACC-4220", false, "Posting rule not found"), // 过账规则未找到
+    MQ_SYNC_ONLY_REJECTED("ACC-4221", false, "Sync-only posting command rejected on MQ channel"),
+    MQ_CALLER_NOT_ALLOWED("ACC-4222", false, "MQ caller is not allowed"),
+    MQ_INVALID_ENVELOPE("ACC-4223", false, "Invalid MQ posting envelope"),
     UNBALANCED_POSTING("ACC-5001", false, "Posting is not balanced"), // 借贷不平衡
     CONCURRENT_UPDATE("ACC-5030", true, "Concurrent account update"), // 并发更新冲突（可重试）
     SERVICE_BUSY("ACC-5031", true, "Account service is temporarily busy"), // 服务繁忙（可重试）
